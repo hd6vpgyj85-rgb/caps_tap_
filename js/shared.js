@@ -189,6 +189,17 @@ function setupDraggableWhatsApp() {
 
 /* ---------- TARJETA DE PRODUCTO ---------- */
 
+function isNewProduct(product) {
+  if (!product.created_at) return false;
+  const created = new Date(product.created_at).getTime();
+  if (Number.isNaN(created)) return false;
+  return Date.now() - created < 14 * 24 * 60 * 60 * 1000;
+}
+
+function isExampleProduct(product) {
+  return !!product && (product.sample || /^(sample|example)-/.test(String(product.id)));
+}
+
 function buildProductCard(product, categoryName) {
   const card = document.createElement('div');
   card.className = 'product-card';
@@ -197,10 +208,13 @@ function buildProductCard(product, categoryName) {
   const sale = hasSalePrice(product);
   const pct = sale ? Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100) : 0;
 
+  const stock = product.stock === null || product.stock === undefined ? null : Number(product.stock);
+  const fewLeft = stock !== null && stock > 0 && stock <= 3;
+
   card.innerHTML = `
     <div class="product-img${cover ? '' : ' no-image'}">
       <div class="product-img-bg"></div>
-      ${product.sample ? '<span class="badge-sample">Ejemplo</span>' : ''}
+      ${product.sample ? '<span class="badge-sample">Ejemplo</span>' : (isNewProduct(product) ? '<span class="badge-new">Nuevo</span>' : '')}
       ${isSoldOut(product) ? '<span class="badge-soldout">Agotado</span>' : (sale ? `<span class="badge-off">-${pct}%</span>` : '')}
     </div>
     <div class="product-info">
@@ -208,6 +222,7 @@ function buildProductCard(product, categoryName) {
       ${sale
         ? `<p class="product-price-row"><span class="product-price">${formatMoney(product.price)}</span><span class="product-price-old">${formatMoney(product.compare_at_price)}</span></p>`
         : `<p class="product-price">${formatMoney(product.price)}</p>`}
+      ${fewLeft ? `<span class="product-hint">${stock === 1 ? 'Última pieza' : 'Últimas piezas'}</span>` : ''}
     </div>
   `;
 
@@ -241,6 +256,7 @@ function buildProductCard(product, categoryName) {
 /* ---------- MODAL DE PRODUCTO ---------- */
 
 let currentModalProduct = null;
+let selectedSize = null;
 let modalImages = [];
 let modalIndex = 0;
 
@@ -272,9 +288,44 @@ function syncModalIndex() {
 
 function resetAddButton() {
   const btn = document.getElementById('modal-add-cart');
-  const soldOut = currentModalProduct && isSoldOut(currentModalProduct);
-  btn.disabled = !!soldOut;
-  btn.textContent = soldOut ? 'Agotado por ahora' : 'Agregar al carrito';
+  const product = currentModalProduct;
+  const soldOut = product && isSoldOut(product);
+  const example = isExampleProduct(product);
+  btn.disabled = !!soldOut || example;
+  if (example) btn.textContent = 'Producto de ejemplo';
+  else if (soldOut) btn.textContent = 'Agotado por ahora';
+  else btn.textContent = selectedSize ? `Agregar talla ${selectedSize}` : 'Agregar al carrito';
+}
+
+function modalSizes() {
+  const product = currentModalProduct;
+  return product && Array.isArray(product.sizes) ? product.sizes : [];
+}
+
+function updateModalWhatsapp() {
+  const product = currentModalProduct;
+  if (!product) return;
+
+  let msg;
+  if (isExampleProduct(product)) {
+    msg = 'Hola Caps Tap, vi su página y me interesa ver qué modelos tienen disponibles.';
+  } else if (isSoldOut(product)) {
+    msg = `Hola Caps Tap, me interesa este producto que vi agotado:\n*${product.name}*${selectedSize ? `\nTalla: ${selectedSize}` : ''}\n¿Cuándo vuelve a estar disponible?`;
+  } else {
+    msg = `Hola Caps Tap, me interesa este producto:\n*${product.name}*${selectedSize ? `\nTalla: ${selectedSize}` : ''}\nPrecio: ${formatMoney(product.price)}\n¿Lo tienen disponible?`;
+  }
+  document.getElementById('modal-whatsapp-btn').href = whatsappUrl(msg);
+}
+
+function selectModalSize(size) {
+  selectedSize = selectedSize === size ? null : size;
+  document.querySelectorAll('#modal-sizes .size-chip').forEach((chip) => {
+    const active = chip.dataset.size === selectedSize;
+    chip.classList.toggle('active', active);
+    chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  resetAddButton();
+  updateModalWhatsapp();
 }
 
 function productLink(product) {
@@ -346,6 +397,7 @@ function openProductFromUrl(products, categoryNameFor) {
 
 function openModal(product, categoryName) {
   currentModalProduct = product;
+  selectedSize = null;
 
   const images = getProductImages(product);
   modalImages = images;
@@ -386,7 +438,8 @@ function openModal(product, categoryName) {
 
   const priceEl = document.getElementById('modal-price');
   if (hasSalePrice(product)) {
-    priceEl.innerHTML = `<span class="modal-price-sale">${formatMoney(product.price)}</span> <span class="modal-price-old">${formatMoney(product.compare_at_price)}</span>`;
+    const saved = Number(product.compare_at_price) - Number(product.price);
+    priceEl.innerHTML = `<span class="modal-price-sale">${formatMoney(product.price)}</span> <span class="modal-price-old">${formatMoney(product.compare_at_price)}</span><span class="modal-save">Ahorras ${formatMoney(saved)}</span>`;
   } else {
     priceEl.textContent = formatMoney(product.price);
   }
@@ -394,9 +447,24 @@ function openModal(product, categoryName) {
   const sizesEl = document.getElementById('modal-sizes');
   const sizes = Array.isArray(product.sizes) ? product.sizes : [];
   sizesEl.hidden = sizes.length === 0;
-  sizesEl.innerHTML = sizes.length
-    ? `<span class="modal-sizes-label">Tallas</span>${sizes.map((t) => `<span class="size-chip">${t}</span>`).join('')}`
-    : '';
+  sizesEl.innerHTML = '';
+  if (sizes.length) {
+    const label = document.createElement('span');
+    label.className = 'modal-sizes-label';
+    label.textContent = isSoldOut(product) || isExampleProduct(product) ? 'Tallas' : 'Elige tu talla';
+    sizesEl.appendChild(label);
+
+    sizes.forEach((size) => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'size-chip selectable';
+      chip.dataset.size = size;
+      chip.textContent = size;
+      chip.setAttribute('aria-pressed', 'false');
+      chip.addEventListener('click', () => selectModalSize(size));
+      sizesEl.appendChild(chip);
+    });
+  }
 
   const notes = [];
   if (isSoldOut(product)) {
@@ -408,11 +476,14 @@ function openModal(product, categoryName) {
   noteEl.hidden = notes.length === 0;
   noteEl.textContent = notes.join(' ');
 
-  const msg = isSoldOut(product)
-    ? `Hola Caps Tap, me interesa este producto que vi agotado:\n*${product.name}*\n¿Cuándo vuelve a estar disponible?`
-    : `Hola Caps Tap, me interesa este producto:\n*${product.name}*\nPrecio: ${formatMoney(product.price)}\n¿Lo tienen disponible?`;
-  document.getElementById('modal-whatsapp-btn').href = whatsappUrl(msg);
+  if (isExampleProduct(product)) {
+    notes.length = 0;
+    notes.push('Este es un producto de ejemplo. Muy pronto verás aquí los modelos reales.');
+    noteEl.hidden = false;
+    noteEl.textContent = notes.join(' ');
+  }
 
+  updateModalWhatsapp();
   resetAddButton();
 
   const shareBtn = document.getElementById('modal-share');
@@ -515,6 +586,7 @@ function closeModal() {
     document.body.style.overflow = '';
   }
   currentModalProduct = null;
+  selectedSize = null;
   syncProductUrl(null);
 }
 
@@ -535,8 +607,19 @@ function setupModal() {
   document.getElementById('modal-next').addEventListener('click', () => goToModalImage(modalIndex + 1));
 
   document.getElementById('modal-add-cart').addEventListener('click', () => {
-    if (!currentModalProduct || isSoldOut(currentModalProduct)) return;
-    addToCart(currentModalProduct);
+    if (!currentModalProduct || isSoldOut(currentModalProduct) || isExampleProduct(currentModalProduct)) return;
+
+    if (modalSizes().length > 0 && !selectedSize) {
+      const sizesEl = document.getElementById('modal-sizes');
+      sizesEl.classList.remove('nudge');
+      void sizesEl.offsetWidth;
+      sizesEl.classList.add('nudge');
+      sizesEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      showToast('Elige tu talla primero');
+      return;
+    }
+
+    addToCart(currentModalProduct, selectedSize);
     const btn = document.getElementById('modal-add-cart');
     btn.textContent = 'Agregado al carrito';
     btn.disabled = true;
@@ -548,9 +631,14 @@ function setupModal() {
 
 const CART_KEY = 'caps_tap_cart';
 
+function cartKey(item) {
+  return item.key || (item.size ? `${item.id}|${item.size}` : String(item.id));
+}
+
 function getCart() {
   try {
-    return JSON.parse(localStorage.getItem(CART_KEY)) || [];
+    const items = JSON.parse(localStorage.getItem(CART_KEY)) || [];
+    return items.filter((i) => i && !/^(sample|example)-/.test(String(i.id)));
   } catch (e) {
     return [];
   }
@@ -561,15 +649,18 @@ function saveCart(cart) {
   updateCartBadge();
 }
 
-function addToCart(product) {
+function addToCart(product, size = null) {
   const cart = getCart();
-  const existing = cart.find((i) => i.id === product.id);
+  const key = size ? `${product.id}|${size}` : String(product.id);
+  const existing = cart.find((i) => cartKey(i) === key);
 
   if (existing) {
     existing.qty += 1;
   } else {
     cart.push({
+      key,
       id: product.id,
+      size: size || null,
       name: product.name,
       price: Number(product.price),
       image_url: getProductImages(product)[0] || '',
@@ -578,24 +669,24 @@ function addToCart(product) {
   }
 
   saveCart(cart);
-  showToast('Listo, agregado a tu carrito');
+  showToast(size ? `Listo, talla ${size} en tu carrito` : 'Listo, agregado a tu carrito');
   if (navigator.vibrate) navigator.vibrate(15);
 }
 
-function removeFromCart(id) {
-  saveCart(getCart().filter((i) => i.id !== id));
+function removeFromCart(key) {
+  saveCart(getCart().filter((i) => cartKey(i) !== key));
   renderCart();
 }
 
-function changeQty(id, delta) {
+function changeQty(key, delta) {
   const cart = getCart();
-  const item = cart.find((i) => i.id === id);
+  const item = cart.find((i) => cartKey(i) === key);
   if (!item) return;
 
   item.qty += delta;
 
   if (item.qty <= 0) {
-    saveCart(cart.filter((i) => i.id !== id));
+    saveCart(cart.filter((i) => cartKey(i) !== key));
   } else {
     saveCart(cart);
   }
@@ -654,6 +745,7 @@ function renderCart() {
       <div class="cart-item-img" style="background-image:url('${item.image_url}')"></div>
       <div class="cart-item-info">
         <strong>${item.name}</strong>
+        ${item.size ? `<span class="cart-item-size">Talla ${item.size}</span>` : ''}
         <span>${formatMoney(item.price)}</span>
         <div class="qty-control">
           <button class="qty-btn" type="button" data-action="dec">-</button>
@@ -664,16 +756,17 @@ function renderCart() {
       <button class="cart-remove" type="button" aria-label="Quitar">&times;</button>
     `;
 
-    row.querySelector('[data-action="dec"]').addEventListener('click', () => changeQty(item.id, -1));
-    row.querySelector('[data-action="inc"]').addEventListener('click', () => changeQty(item.id, 1));
-    row.querySelector('.cart-remove').addEventListener('click', () => removeFromCart(item.id));
+    const key = cartKey(item);
+    row.querySelector('[data-action="dec"]').addEventListener('click', () => changeQty(key, -1));
+    row.querySelector('[data-action="inc"]').addEventListener('click', () => changeQty(key, 1));
+    row.querySelector('.cart-remove').addEventListener('click', () => removeFromCart(key));
 
     list.appendChild(row);
   });
 
   document.getElementById('cart-total').textContent = formatMoney(total);
 
-  const lines = cart.map((i) => `• ${i.name} x${i.qty} — ${formatMoney(i.price * i.qty)}`).join('\n');
+  const lines = cart.map((i) => `• ${i.name}${i.size ? ` (talla ${i.size})` : ''} x${i.qty} — ${formatMoney(i.price * i.qty)}`).join('\n');
   const msg = `Hola Caps Tap, quiero hacer este pedido:\n${lines}\n\nTotal: ${formatMoney(total)}\n¿Me confirman disponibilidad? Gracias.`;
   document.getElementById('cart-whatsapp-btn').href = whatsappUrl(msg);
 }

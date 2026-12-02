@@ -42,6 +42,20 @@ async function loadCategories() {
   }
 
   renderMobileMenu(currentCategories);
+  renderMarquee(currentCategories);
+}
+
+function renderMarquee(categories) {
+  const track = document.getElementById('marquee-track');
+  if (!track || categories.length === 0) return;
+
+  const words = categories.map((c) => c.name).concat('Pedidos por WhatsApp');
+  const html = words.map((w) => `<span class="marquee-item"></span>`).join('');
+  const groupHtml = `<div class="marquee-group">${html}${html}</div>`;
+  track.innerHTML = groupHtml + groupHtml;
+
+  const items = track.querySelectorAll('.marquee-item');
+  items.forEach((el, i) => { el.textContent = words[i % words.length]; });
 }
 
 function categoryNameForId(id) {
@@ -72,10 +86,15 @@ function renderFeatured(products) {
   const featured = products.filter((p) => p.featured);
   const items = (featured.length ? featured : products).slice(0, FEATURED_LIMIT);
 
+  const divider = document.getElementById('featured-divider');
+
   if (items.length === 0) {
     section.hidden = true;
+    if (divider) divider.hidden = true;
     return;
   }
+
+  if (divider) divider.hidden = false;
 
   track.innerHTML = '';
   items.forEach((p) => track.appendChild(buildProductCard(p, categoryNameForId(p.category_id))));

@@ -1453,6 +1453,62 @@
     .product-grid{grid-template-columns:repeat(4, 1fr); gap:22px;}
     .nav-wrap{padding:14px 24px;}
   }
+
+  .size-chip.selectable{background:none; color:var(--text); cursor:pointer; transition:border-color .15s, background .15s, color .15s, transform .15s;}
+
+  .size-chip.selectable:hover{border-color:var(--gold);}
+
+  .size-chip.selectable.active{background:var(--gold); border-color:var(--gold); color:#15130d;}
+
+  .modal-sizes.nudge{animation:nudge .4s ease;}
+
+  @keyframes nudge{20%, 60%{transform:translateX(-6px);} 40%, 80%{transform:translateX(6px);}}
+
+  .modal-save{
+    display:inline-block;
+    margin-left:6px;
+    padding:2px 9px;
+    border-radius:999px;
+    background:rgba(201,168,118,0.14);
+    color:var(--gold-light);
+    font-size:0.74rem;
+    font-weight:600;
+    vertical-align:middle;
+  }
+
+  .badge-new{
+    position:absolute;
+    top:8px;
+    left:8px;
+    background:var(--gold-light);
+    color:#15130d;
+    font-size:0.62rem;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
+    letter-spacing:0.04em;
+  }
+
+  .product-hint{
+    display:block;
+    margin-top:4px;
+    color:var(--gold-light);
+    font-size:0.74rem;
+    font-weight:500;
+    opacity:.85;
+  }
+
+  .cart-item-size{display:block; color:var(--text-muted); font-size:0.78rem;}
+
+  a, button{-webkit-tap-highlight-color:transparent;}
+
+  .btn-primary:active, .btn-add-cart:active, .btn-whatsapp-big:active, .icon-btn:active, .modal-share:active{transform:scale(.97);}
+
+  .product-card:active{transform:scale(.985);}
+
+  @media (prefers-reduced-motion: reduce){
+    .modal-sizes.nudge{animation:none;}
+  }
 </style>
 </head>
 <body>

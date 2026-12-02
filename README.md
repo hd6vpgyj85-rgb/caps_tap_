@@ -12,6 +12,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 - `js/shared.js` — lógica compartida entre `index.html` y `tienda.html` (carrito, modal de producto, menú, WhatsApp flotante)
 - `js/main.js` — lógica propia de la página principal (carrusel de destacados y categorías)
 - Enlaces por producto: `tienda.html?p=<id>` abre el producto directo; el botón "Compartir enlace" del producto lo copia o abre el menú de compartir.
+- Detalles: franja animada bajo la portada, divisores entre secciones, selección de talla (va al carrito y al mensaje de WhatsApp), "Ahorras $X" en ofertas, insignia "Nuevo" (14 días) y aviso de "Últimas piezas".
 - `js/categoria.js` — lógica de la página de categoría
 - `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
