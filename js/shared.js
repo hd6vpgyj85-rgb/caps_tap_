@@ -27,6 +27,156 @@ function whatsappUrl(text) {
 
 /* ---------- DETALLES: avisos, animaciones, carga ---------- */
 
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function restartClass(el, cls) {
+  if (!el) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
+  const done = (e) => {
+    if (e.target !== el) return;
+    el.classList.remove(cls);
+    el.removeEventListener('animationend', done);
+  };
+  el.addEventListener('animationend', done);
+}
+
+function burstFrom(el, palette, count = 16) {
+  if (!el || prefersReducedMotion() || !el.animate) return;
+
+  const rect = el.getBoundingClientRect();
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+
+  for (let i = 0; i < count; i += 1) {
+    const dot = document.createElement('span');
+    const size = 6 + Math.random() * 7;
+    const round = Math.random() > 0.4;
+    Object.assign(dot.style, {
+      position: 'fixed',
+      left: `${cx - size / 2}px`,
+      top: `${cy - size / 2}px`,
+      width: `${size}px`,
+      height: `${round ? size : size * 0.55}px`,
+      borderRadius: round ? '50%' : '2px',
+      background: palette[i % palette.length],
+      pointerEvents: 'none',
+      zIndex: 9999,
+    });
+    document.body.appendChild(dot);
+
+    const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+    const dist = Math.max(rect.width, rect.height) * 0.35 + 30 + Math.random() * 50;
+    const dx = Math.cos(angle) * dist;
+    const dy = Math.sin(angle) * dist * 0.8 - 18;
+    const spin = (Math.random() - 0.5) * 540;
+
+    dot.animate([
+      { transform: 'translate(0,0) scale(0.4) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${dx * 0.85}px, ${dy * 0.85}px) scale(1.1) rotate(${spin * 0.7}deg)`, opacity: 1, offset: 0.55 },
+      { transform: `translate(${dx}px, ${dy + 26}px) scale(0.6) rotate(${spin}deg)`, opacity: 0 },
+    ], { duration: 750 + Math.random() * 250, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => dot.remove();
+  }
+}
+
+function ringsFrom(el, color) {
+  if (!el || prefersReducedMotion() || !el.animate) return;
+
+  const rect = el.getBoundingClientRect();
+  [0, 140].forEach((delay) => {
+    const ring = document.createElement('span');
+    Object.assign(ring.style, {
+      position: 'fixed',
+      left: `${rect.left}px`,
+      top: `${rect.top}px`,
+      width: `${rect.width}px`,
+      height: `${rect.height}px`,
+      borderRadius: `${Math.min(rect.height / 2, 999)}px`,
+      border: `2px solid ${color}`,
+      pointerEvents: 'none',
+      zIndex: 9998,
+    });
+    document.body.appendChild(ring);
+    ring.animate([
+      { transform: 'scale(1)', opacity: 0.85 },
+      { transform: 'scale(1.18, 1.6)', opacity: 0 },
+    ], { duration: 650, delay, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'backwards' }).onfinish = () => ring.remove();
+  });
+}
+
+function flyToCart(fromEl, imageUrl, done) {
+  const target = document.getElementById('cart-toggle');
+  if (!fromEl || !target || prefersReducedMotion() || !fromEl.animate) {
+    done();
+    return;
+  }
+
+  const start = fromEl.getBoundingClientRect();
+  const end = target.getBoundingClientRect();
+  const size = 54;
+  const sx = start.left + start.width / 2 - size / 2;
+  const sy = start.top + start.height / 2 - size / 2;
+  const ex = end.left + end.width / 2 - size / 2;
+  const ey = end.top + end.height / 2 - size / 2;
+
+  const blob = document.createElement('span');
+  Object.assign(blob.style, {
+    position: 'fixed',
+    left: `${sx}px`,
+    top: `${sy}px`,
+    width: `${size}px`,
+    height: `${size}px`,
+    borderRadius: '50%',
+    border: '2px solid #e8d3a3',
+    background: imageUrl ? `#1e1e1e url('${imageUrl}') center / cover` : 'radial-gradient(circle at 35% 30%, #f3e2b8, #c9a876)',
+    boxShadow: '0 10px 26px rgba(0,0,0,0.55)',
+    pointerEvents: 'none',
+    zIndex: 10000,
+  });
+  document.body.appendChild(blob);
+
+  const dx = ex - sx;
+  const dy = ey - sy;
+  const lift = Math.min(160, Math.abs(dy) * 0.35 + 60);
+
+  const anim = blob.animate([
+    { transform: 'translate(0,0) scale(0.3)', opacity: 0 },
+    { transform: 'translate(0,-16px) scale(1.15)', opacity: 1, offset: 0.16 },
+    { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - lift}px) scale(0.85) rotate(-12deg)`, opacity: 1, offset: 0.58 },
+    { transform: `translate(${dx}px, ${dy}px) scale(0.22) rotate(8deg)`, opacity: 0.9 },
+  ], { duration: 820, easing: 'cubic-bezier(.45,.05,.4,1)' });
+
+  anim.onfinish = () => {
+    blob.remove();
+    restartClass(target, 'cart-wiggle');
+    burstFrom(target, ['#e8d3a3', '#c9a876', '#3fb97f', '#f4f1ea'], 10);
+    done();
+  };
+}
+
+function setupWhatsappLove() {
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest && e.target.closest('a[href^="https://wa.me/"]');
+    if (!link || e.defaultPrevented) return;
+
+    restartClass(link, 'wa-boing');
+    ringsFrom(link, 'rgba(37,211,102,0.9)');
+    burstFrom(link, ['#25d366', '#7ff0a8', '#ffffff', '#e8d3a3'], 14);
+
+    const touch = window.matchMedia && window.matchMedia('(hover: none)').matches;
+    if (!touch || prefersReducedMotion() || e.metaKey || e.ctrlKey) return;
+
+    e.preventDefault();
+    const href = link.href;
+    setTimeout(() => { window.location.href = href; }, 480);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', setupWhatsappLove);
+
 let toastTimer = null;
 
 function showToast(message) {
@@ -291,6 +441,7 @@ function resetAddButton() {
   const product = currentModalProduct;
   const soldOut = product && isSoldOut(product);
   const example = isExampleProduct(product);
+  btn.classList.remove('added');
   btn.disabled = !!soldOut || example;
   if (example) btn.textContent = 'Producto de ejemplo';
   else if (soldOut) btn.textContent = 'Agotado por ahora';
@@ -619,11 +770,25 @@ function setupModal() {
       return;
     }
 
-    addToCart(currentModalProduct, selectedSize);
+    const product = currentModalProduct;
     const btn = document.getElementById('modal-add-cart');
-    btn.textContent = 'Agregado al carrito';
+    const cover = getProductImages(product)[0] || '';
+
+    addToCart(product, selectedSize, true);
+
+    btn.innerHTML = '<svg class="added-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Agregado';
     btn.disabled = true;
-    setTimeout(resetAddButton, 1200);
+    btn.classList.remove('added');
+    void btn.offsetWidth;
+    btn.classList.add('added');
+    burstFrom(btn, ['#e8d3a3', '#c9a876', '#3fb97f', '#f4f1ea'], 18);
+
+    flyToCart(btn, cover, updateCartBadge);
+
+    setTimeout(() => {
+      btn.classList.remove('added');
+      resetAddButton();
+    }, 1500);
   });
 }
 
@@ -644,12 +809,12 @@ function getCart() {
   }
 }
 
-function saveCart(cart) {
+function saveCart(cart, deferBadge = false) {
   localStorage.setItem(CART_KEY, JSON.stringify(cart));
-  updateCartBadge();
+  if (!deferBadge) updateCartBadge();
 }
 
-function addToCart(product, size = null) {
+function addToCart(product, size = null, deferBadge = false) {
   const cart = getCart();
   const key = size ? `${product.id}|${size}` : String(product.id);
   const existing = cart.find((i) => cartKey(i) === key);
@@ -668,7 +833,7 @@ function addToCart(product, size = null) {
     });
   }
 
-  saveCart(cart);
+  saveCart(cart, deferBadge);
   showToast(size ? `Listo, talla ${size} en tu carrito` : 'Listo, agregado a tu carrito');
   if (navigator.vibrate) navigator.vibrate(15);
 }
