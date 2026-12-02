@@ -2,6 +2,7 @@ let usingSampleCategories = false;
 let currentCategories = [];
 
 const FEATURED_LIMIT = 10;
+const EXAMPLE_SLOTS = 4;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -79,6 +80,26 @@ async function loadShowcase() {
   renderQuickCategories(products);
 }
 
+function buildExampleProducts(cat) {
+  const prices = [299, 349, 399, 449];
+  return prices.map((price, i) => ({
+    id: `example-${cat.id}-${i}`,
+    name: `${cat.name} de ejemplo ${i + 1}`,
+    description: 'Producto de ejemplo. Muy pronto tendremos aquí los modelos reales de esta categoría.',
+    price,
+    compare_at_price: null,
+    stock: null,
+    brand: 'Caps Tap',
+    sizes: [],
+    images: [],
+    category_id: cat.id,
+    featured: false,
+    in_stock: true,
+    sort_order: i,
+    sample: true,
+  }));
+}
+
 function renderQuickCategories(products) {
   const grid = document.getElementById('quick-grid');
   if (!grid) return;
@@ -92,7 +113,8 @@ function renderQuickCategories(products) {
   currentCategories.forEach((cat) => {
     const items = list.filter((p) => p.category_id === cat.id);
     const featured = items.filter((p) => p.featured);
-    const preview = (featured.length ? featured : items).slice(0, FEATURED_LIMIT);
+    const real = featured.concat(items.filter((p) => !p.featured)).slice(0, FEATURED_LIMIT);
+    const preview = real.concat(buildExampleProducts(cat).slice(0, Math.max(0, EXAMPLE_SLOTS - real.length)));
     const withImage = featured.concat(items).find((p) => getProductImages(p).length > 0);
     const cover = withImage ? getProductImages(withImage)[0] : '';
 
@@ -131,13 +153,10 @@ function renderQuickCategories(products) {
 
     if (!known) {
       body.innerHTML = '<p class="quick-empty">Cargando...</p>';
-    } else if (preview.length === 0) {
-      const ask = whatsappUrl(`Hola Caps Tap, ¿cuándo tendrán ${cat.name.toLowerCase()}? Me gustaría que me avisen.`);
-      body.innerHTML = `<p class="quick-empty">Muy pronto tendremos ${cat.name.toLowerCase()} aquí. <a href="${ask}" target="_blank" rel="noopener">Avísame cuando lleguen</a></p>`;
     } else {
       const title = document.createElement('p');
       title.className = 'quick-panel-title';
-      title.textContent = featured.length ? `Destacados de ${cat.name}` : `Lo nuevo en ${cat.name}`;
+      title.textContent = featured.length ? `Destacados de ${cat.name}` : (items.length ? `Lo nuevo en ${cat.name}` : `Muy pronto en ${cat.name}`);
 
       const track = document.createElement('div');
       track.className = 'featured-track';
@@ -153,6 +172,14 @@ function renderQuickCategories(products) {
       more.textContent = `Ver todo ${cat.name}`;
 
       body.append(title, track, more);
+
+      if (items.length === 0) {
+        const ask = whatsappUrl(`Hola Caps Tap, ¿cuándo tendrán ${cat.name.toLowerCase()}? Me gustaría que me avisen.`);
+        const note = document.createElement('p');
+        note.className = 'quick-empty';
+        note.innerHTML = `Estos son de ejemplo. <a href="${ask}" target="_blank" rel="noopener">Avísame cuando lleguen</a>`;
+        body.appendChild(note);
+      }
     }
 
     inner.appendChild(body);
