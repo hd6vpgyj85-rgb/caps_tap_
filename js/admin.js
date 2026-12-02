@@ -716,3 +716,20 @@ async function deleteProduct(product) {
   showToast('Producto eliminado');
   await loadProducts();
 }
+
+document.addEventListener('change', (e) => {
+  const box = e.target;
+  if (!(box instanceof HTMLInputElement) || box.type !== 'checkbox' || !box.checked) return;
+
+  const row = box.closest('.checkbox-row');
+  box.classList.remove('glow');
+  if (row) row.classList.remove('lit');
+  void box.offsetWidth;
+  box.classList.add('glow');
+  if (row) row.classList.add('lit');
+
+  box.addEventListener('animationend', () => {
+    box.classList.remove('glow');
+    if (row) row.classList.remove('lit');
+  }, { once: true });
+});
