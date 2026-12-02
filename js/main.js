@@ -109,6 +109,26 @@ function updateFeaturedControls() {
   next.disabled = max <= 4 || track.scrollLeft >= max - 4;
 }
 
+function buildExampleProducts(cat) {
+  const prices = [299, 349, 399, 449];
+  return prices.map((price, i) => ({
+    id: `example-${cat.id}-${i}`,
+    name: `${cat.name} de ejemplo ${i + 1}`,
+    description: 'Producto de ejemplo. Muy pronto tendremos aquí los modelos reales de esta categoría.',
+    price,
+    compare_at_price: null,
+    stock: null,
+    brand: 'Caps Tap',
+    sizes: [],
+    images: [],
+    category_id: cat.id,
+    featured: false,
+    in_stock: true,
+    sort_order: i,
+    sample: true,
+  }));
+}
+
 function renderCategoryTiles(products) {
   const grid = document.getElementById('category-grid');
   grid.innerHTML = '';
@@ -123,17 +143,16 @@ function renderCategoryTiles(products) {
         index,
         total: items.length,
         featuredCount: featured.length,
-        preview: featured.concat(rest).slice(0, PREVIEW_COUNT),
+        preview: items.length ? featured.concat(rest).slice(0, PREVIEW_COUNT) : buildExampleProducts(cat),
       };
-    })
-    .filter((e) => e.total > 0);
+    });
 
   if (entries.length === 0) {
     grid.innerHTML = '<p class="cat-empty">Estamos preparando la tienda. Vuelve muy pronto.</p>';
     return;
   }
 
-  entries.sort((a, b) => (b.featuredCount - a.featuredCount) || (a.index - b.index));
+  entries.sort((a, b) => ((b.total > 0) - (a.total > 0)) || (b.featuredCount - a.featuredCount) || (a.index - b.index));
 
   entries.forEach(({ cat, total, preview }) => {
     const block = document.createElement('div');
@@ -147,7 +166,7 @@ function renderCategoryTiles(products) {
     title.textContent = cat.name;
 
     const count = document.createElement('span');
-    count.textContent = `${total} ${total === 1 ? 'producto' : 'productos'}`;
+    count.textContent = total === 0 ? 'Muy pronto' : `${total} ${total === 1 ? 'producto' : 'productos'}`;
 
     head.append(title, count);
 
