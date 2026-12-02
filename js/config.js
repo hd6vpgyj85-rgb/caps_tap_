@@ -1,4 +1,4 @@
-const SUPABASE_URL = "https://TU-PROYECTO.supabase.co";
+const SUPABASE_URL = "https://ryfrxasulnooebmjitdm.supabase.co";
 const SUPABASE_ANON_KEY = "TU-ANON-KEY-AQUI";
 const ADMIN_EMAIL = "capstap02@gmail.com";
 const WHATSAPP_NUMBER = "529621067350";
