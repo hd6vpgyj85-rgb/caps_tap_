@@ -277,6 +277,73 @@ function resetAddButton() {
   btn.textContent = soldOut ? 'Agotado por ahora' : 'Agregar al carrito';
 }
 
+function productLink(product) {
+  const url = new URL('tienda.html', window.location.href);
+  url.search = '';
+  url.hash = '';
+  url.searchParams.set('p', product.id);
+  return url.toString();
+}
+
+function isShopPage() {
+  return /\/tienda(\.html)?$/.test(window.location.pathname);
+}
+
+function syncProductUrl(product) {
+  if (!isShopPage() || !window.history.replaceState) return;
+
+  const url = new URL(window.location.href);
+  if (product) url.searchParams.set('p', product.id);
+  else url.searchParams.delete('p');
+  window.history.replaceState(null, '', url.toString());
+}
+
+async function shareCurrentProduct() {
+  const product = currentModalProduct;
+  if (!product) return;
+
+  const link = productLink(product);
+
+  if (navigator.share) {
+    try {
+      await navigator.share({ title: `${product.name} | Caps Tap`, url: link });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(link);
+    copied = true;
+  } catch (err) {
+    const field = document.createElement('textarea');
+    field.value = link;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    try { copied = document.execCommand('copy'); } catch (e) { copied = false; }
+    field.remove();
+  }
+
+  showToast(copied ? 'Enlace copiado' : link);
+}
+
+function openProductFromUrl(products, categoryNameFor) {
+  const id = new URLSearchParams(window.location.search).get('p');
+  if (!id) return;
+
+  const product = products.find((p) => String(p.id) === id);
+  if (product) {
+    openModal(product, categoryNameFor ? categoryNameFor(product.category_id) : '');
+  } else {
+    showToast('Ese producto ya no está disponible');
+    syncProductUrl(null);
+  }
+}
+
 function openModal(product, categoryName) {
   currentModalProduct = product;
 
@@ -347,6 +414,11 @@ function openModal(product, categoryName) {
   document.getElementById('modal-whatsapp-btn').href = whatsappUrl(msg);
 
   resetAddButton();
+
+  const shareBtn = document.getElementById('modal-share');
+  if (shareBtn) shareBtn.hidden = String(product.id).startsWith('example-');
+
+  syncProductUrl(product);
 
   document.getElementById('product-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -443,9 +515,13 @@ function closeModal() {
     document.body.style.overflow = '';
   }
   currentModalProduct = null;
+  syncProductUrl(null);
 }
 
 function setupModal() {
+  const shareBtn = document.getElementById('modal-share');
+  if (shareBtn) shareBtn.addEventListener('click', shareCurrentProduct);
+
   document.querySelector('#product-modal .modal-backdrop').addEventListener('click', closeModal);
   document.querySelector('#product-modal .modal-close').addEventListener('click', closeModal);
 

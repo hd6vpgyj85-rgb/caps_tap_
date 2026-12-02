@@ -7,6 +7,12 @@ const PREVIEW_COUNT = 4;
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
+  const sharedId = new URLSearchParams(window.location.search).get('p');
+  if (sharedId) {
+    window.location.replace(`tienda.html?p=${encodeURIComponent(sharedId)}`);
+    return;
+  }
+
   setupStaticLinks();
   setupDraggableWhatsApp();
   setupModal();

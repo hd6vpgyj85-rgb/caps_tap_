@@ -645,6 +645,23 @@
 
   .modal-body{padding:20px 22px 0;}
 
+  .modal-share{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    margin-top:14px;
+    padding:0;
+    background:none;
+    border:none;
+    color:var(--gold-light);
+    font-size:0.85rem;
+    font-weight:600;
+  }
+
+  .modal-share svg{width:16px; height:16px;}
+
+  .modal-share:hover{color:var(--gold);}
+
   .modal-category{
     display:inline-block;
     color:var(--gold);
@@ -1477,6 +1494,7 @@
       <p id="modal-desc"></p>
       <div id="modal-sizes" class="modal-sizes" hidden></div>
       <p id="modal-note" class="modal-note" hidden></p>
+      <button type="button" id="modal-share" class="modal-share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></svg>Compartir enlace</button>
     </div>
     </div>
     <div class="modal-footer">

@@ -63,6 +63,7 @@ async function loadAllProducts() {
   }
 
   refreshTienda();
+  openProductFromUrl(allTiendaProducts, categoryNameForIdTienda);
 }
 
 function refreshTienda() {
