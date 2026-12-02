@@ -659,18 +659,6 @@
 
   .overlay-badges .badge-gold{background:var(--gold-light); color:#15130d;}
 
-  .check-list{display:flex; flex-direction:column; gap:10px; margin-top:4px;}
-
-  .check-item{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    margin:0;
-    color:var(--text);
-    font-size:0.9rem;
-  }
-
-  .check-item input{width:auto;}
 
   .overlay-badges{
     position:absolute;
@@ -963,20 +951,8 @@
             <label for="product-on-sale">Producto en oferta</label>
           </div>
 
-          <div class="field-row">
-            <div>
-              <label for="product-category">Categoría *</label>
-              <select id="product-category" required></select>
-            </div>
-            <div>
-              <label>Nivel (elige uno o más)</label>
-              <div class="check-list">
-                <label class="check-item"><input type="checkbox" name="product-level" value="Principiante"> Principiante</label>
-                <label class="check-item"><input type="checkbox" name="product-level" value="Intermedio"> Intermedio</label>
-                <label class="check-item"><input type="checkbox" name="product-level" value="Avanzado"> Avanzado</label>
-              </div>
-            </div>
-          </div>
+          <label for="product-category">Categoría *</label>
+          <select id="product-category" required></select>
 
           <div class="field-row">
             <div>

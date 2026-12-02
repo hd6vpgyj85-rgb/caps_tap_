@@ -336,9 +336,6 @@ function openModal(product, categoryName) {
   } else if (product.stock !== null && product.stock !== undefined && Number(product.stock) <= 3) {
     notes.push(Number(product.stock) === 1 ? 'Queda solo 1 pieza.' : `Quedan solo ${product.stock} piezas.`);
   }
-  if (Array.isArray(product.levels) && product.levels.length) {
-    notes.push(`Nivel: ${product.levels.join(', ')}.`);
-  }
   const noteEl = document.getElementById('modal-note');
   noteEl.hidden = notes.length === 0;
   noteEl.textContent = notes.join(' ');

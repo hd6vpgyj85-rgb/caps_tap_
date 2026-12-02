@@ -43,7 +43,7 @@ Esto crea las tablas `categories` y `products`, las políticas de seguridad (lec
 
 ### Si ya tenías el proyecto creado (tablas existentes)
 
-Corre también `supabase/add_product_details.sql` (una sola vez) para los datos nuevos del producto: existencias, marca, proveedor, tallas y nivel.
+Corre también `supabase/add_product_details.sql` (una sola vez) para los datos nuevos del producto: existencias, marca, proveedor y tallas.
 
 Corre `supabase/fix_permissions.sql` (una sola vez) si el sitio sigue mostrando los productos de ejemplo aunque ya tengas categorías en Supabase, o si el admin no te deja guardar. Los proyectos nuevos de Supabase ya no dan permisos automáticos a las tablas.
 

@@ -595,7 +595,6 @@ function setupProductForm() {
       .split(',')
       .map((t) => t.trim())
       .filter(Boolean);
-    const levels = Array.from(document.querySelectorAll('input[name="product-level"]:checked')).map((el) => el.value);
 
     submitBtn.disabled = true;
     statusEl.style.color = '';
@@ -616,7 +615,7 @@ function setupProductForm() {
     const images = [...currentProductImages, ...uploadedUrls];
     const payload = {
       name, description, price, compare_at_price, category_id, featured, in_stock,
-      images, brand, supplier, stock, sizes, levels,
+      images, brand, supplier, stock, sizes,
     };
 
     if (DEMO_MODE) {
@@ -670,11 +669,6 @@ function editProduct(product) {
   document.getElementById('product-supplier').value = product.supplier || '';
   document.getElementById('product-stock').value = hasStockData(product) ? product.stock : '';
   document.getElementById('product-sizes').value = Array.isArray(product.sizes) ? product.sizes.join(', ') : '';
-
-  const levels = Array.isArray(product.levels) ? product.levels : [];
-  document.querySelectorAll('input[name="product-level"]').forEach((el) => {
-    el.checked = levels.includes(el.value);
-  });
 
   const onSale = hasSalePrice(product);
   document.getElementById('product-on-sale').checked = onSale;

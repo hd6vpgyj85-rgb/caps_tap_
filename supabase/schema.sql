@@ -24,7 +24,6 @@ create table if not exists products (
   brand text,
   supplier text,
   sizes text[] not null default '{}',
-  levels text[] not null default '{}',
   category_id uuid references categories(id) on delete set null,
   featured boolean not null default false,
   in_stock boolean not null default true,
