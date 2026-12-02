@@ -30,6 +30,10 @@ create table if not exists products (
 alter table categories enable row level security;
 alter table products enable row level security;
 
+grant usage on schema public to anon, authenticated;
+grant select on public.categories, public.products to anon, authenticated;
+grant insert, update, delete on public.categories, public.products to authenticated;
+
 create policy "Lectura publica categorias" on categories for select using (true);
 create policy "Lectura publica productos" on products for select using (true);
 
