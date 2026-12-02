@@ -4,7 +4,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 
 ## Estructura
 
-- `index.html` — página principal (hero, carrusel de destacados, categorías en cuadros, carrito, contacto)
+- `index.html` — página principal (hero, carrusel de destacados, categorías con vistazo de 4 productos, carrito, contacto)
 - `categoria.html` — una página por categoría (se abre como `categoria.html?c=gorras`; usa el nombre de la categoría de Supabase, no hay que crear archivos nuevos)
 - `tienda.html` — catálogo completo con buscador por nombre (todos los productos, sin filtrar por categoría)
 - `admin.html` — panel privado para administrar categorías y productos

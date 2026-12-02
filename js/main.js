@@ -2,6 +2,7 @@ let usingSampleCategories = false;
 let currentCategories = [];
 
 const FEATURED_LIMIT = 10;
+const PREVIEW_COUNT = 4;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -108,78 +109,58 @@ function updateFeaturedControls() {
   next.disabled = max <= 4 || track.scrollLeft >= max - 4;
 }
 
-function buildCategoryTile(href, name, meta, cover) {
-  const tile = document.createElement('a');
-  tile.className = 'cat-tile';
-  tile.href = href;
-
-  const img = document.createElement('div');
-  img.className = 'cat-tile-img' + (cover ? '' : ' no-image');
-  img.innerHTML = '<div class="product-img-bg"></div>';
-
-  const title = document.createElement('span');
-  title.className = 'cat-tile-name';
-  title.textContent = name;
-
-  const sub = document.createElement('span');
-  sub.className = 'cat-tile-meta';
-  sub.textContent = meta;
-
-  const btn = document.createElement('span');
-  btn.className = 'cat-tile-btn';
-  btn.textContent = 'Explorar';
-
-  tile.append(img, title, sub, btn);
-
-  if (cover) {
-    const bg = img.querySelector('.product-img-bg');
-    const probe = new Image();
-    probe.onload = () => {
-      bg.style.backgroundImage = `url('${cover}')`;
-      bg.classList.add('loaded');
-    };
-    probe.onerror = () => img.classList.add('no-image');
-    probe.src = cover;
-  }
-
-  observeReveal(tile);
-  return tile;
-}
-
 function renderCategoryTiles(products) {
   const grid = document.getElementById('category-grid');
   grid.innerHTML = '';
 
-  if (currentCategories.length === 0) {
+  const entries = currentCategories
+    .map((cat, index) => {
+      const items = products.filter((p) => p.category_id === cat.id);
+      const featured = items.filter((p) => p.featured);
+      const rest = items.filter((p) => !p.featured);
+      return {
+        cat,
+        index,
+        total: items.length,
+        featuredCount: featured.length,
+        preview: featured.concat(rest).slice(0, PREVIEW_COUNT),
+      };
+    })
+    .filter((e) => e.total > 0);
+
+  if (entries.length === 0) {
     grid.innerHTML = '<p class="cat-empty">Estamos preparando la tienda. Vuelve muy pronto.</p>';
     return;
   }
 
-  const coverOf = (list) => {
-    const withImage = list.find((p) => getProductImages(p).length > 0);
-    return withImage ? getProductImages(withImage)[0] : '';
-  };
-
-  const entries = currentCategories.map((cat, index) => {
-    const items = products.filter((p) => p.category_id === cat.id);
-    const featured = items.filter((p) => p.featured);
-    return {
-      cat,
-      index,
-      total: items.length,
-      featuredCount: featured.length,
-      cover: coverOf(featured.concat(items)),
-    };
-  });
-
   entries.sort((a, b) => (b.featuredCount - a.featuredCount) || (a.index - b.index));
 
-  const allFeatured = products.filter((p) => p.featured);
-  const countLabel = (n) => (n === 0 ? 'Muy pronto' : `${n} ${n === 1 ? 'producto' : 'productos'}`);
+  entries.forEach(({ cat, total, preview }) => {
+    const block = document.createElement('div');
+    block.className = 'cat-block';
 
-  grid.appendChild(buildCategoryTile('tienda.html', 'Todo lo disponible', countLabel(products.length), coverOf(allFeatured.concat(products))));
+    const head = document.createElement('a');
+    head.className = 'cat-block-head';
+    head.href = categoryUrl(cat);
 
-  entries.forEach(({ cat, total, cover }) => {
-    grid.appendChild(buildCategoryTile(categoryUrl(cat), cat.name, countLabel(total), cover));
+    const title = document.createElement('h3');
+    title.textContent = cat.name;
+
+    const count = document.createElement('span');
+    count.textContent = `${total} ${total === 1 ? 'producto' : 'productos'}`;
+
+    head.append(title, count);
+
+    const row = document.createElement('div');
+    row.className = 'cat-preview-grid';
+    preview.forEach((p) => row.appendChild(buildProductCard(p, cat.name)));
+
+    const more = document.createElement('a');
+    more.className = 'cat-block-btn';
+    more.href = categoryUrl(cat);
+    more.textContent = `Ver todo ${cat.name}`;
+
+    block.append(head, row, more);
+    grid.appendChild(block);
   });
 }
