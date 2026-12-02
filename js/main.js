@@ -134,10 +134,7 @@ function renderCategories(categories) {
     btn.className = 'category-card';
     btn.type = 'button';
     btn.dataset.id = cat.id;
-    btn.innerHTML = `
-      <span class="cat-icon">${getIconSvg(cat.icon)}</span>
-      <span class="cat-label">${cat.name}</span>
-    `;
+    btn.innerHTML = `<span class="cat-label">${cat.name}</span>`;
     btn.addEventListener('click', () => selectCategory(cat, btn));
     grid.appendChild(btn);
   });
@@ -151,10 +148,7 @@ function renderMobileMenu(categories) {
     const item = document.createElement('button');
     item.type = 'button';
     item.className = 'mobile-menu-item';
-    item.innerHTML = `
-      <span class="cat-icon">${getIconSvg(cat.icon)}</span>
-      <span>${cat.name}</span>
-    `;
+    item.innerHTML = `<span>${cat.name}</span>`;
     item.addEventListener('click', () => {
       closeMobileMenu();
       const cardBtn = document.querySelector(`.category-card[data-id="${cat.id}"]`);
@@ -215,9 +209,6 @@ function buildProductCard(product, categoryName) {
   card.className = 'product-card';
   card.innerHTML = `
     <div class="product-img" style="background-image:url('${product.image_url || ''}')">
-      <button class="quick-add" type="button" aria-label="Agregar al carrito">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-      </button>
       ${product.sample ? '<span class="badge-sample">Ejemplo</span>' : ''}
     </div>
     <div class="product-info">
@@ -227,14 +218,6 @@ function buildProductCard(product, categoryName) {
   `;
 
   card.addEventListener('click', () => openModal(product, categoryName));
-
-  card.querySelector('.quick-add').addEventListener('click', (e) => {
-    e.stopPropagation();
-    addToCart(product);
-    const quickBtn = e.currentTarget;
-    quickBtn.classList.add('added');
-    setTimeout(() => quickBtn.classList.remove('added'), 700);
-  });
 
   return card;
 }

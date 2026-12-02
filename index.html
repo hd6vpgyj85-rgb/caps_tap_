@@ -238,8 +238,6 @@
 
   .mobile-menu-item:hover{background:var(--card);}
 
-  .mobile-menu-item .cat-icon{width:22px; height:22px; color:var(--gold-light);}
-
   @media (min-width:900px){
     .mobile-menu{display:none !important;}
   }
@@ -297,29 +295,6 @@
     max-width:460px;
     margin:0 auto 28px;
     font-size:1rem;
-  }
-
-  .hero-scroll{
-    margin-top:36px;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:8px;
-    color:var(--text-muted);
-    font-size:0.72rem;
-    text-transform:uppercase;
-    letter-spacing:0.14em;
-  }
-
-  .hero-scroll svg{
-    width:16px;
-    height:16px;
-    animation:heroBounce 1.6s infinite;
-  }
-
-  @keyframes heroBounce{
-    0%, 100%{transform:translateY(0);}
-    50%{transform:translateY(6px);}
   }
 
   .btn-primary{
@@ -388,14 +363,6 @@
     box-shadow:0 0 0 1px var(--gold) inset;
   }
 
-  .cat-icon{
-    width:30px;
-    height:30px;
-    color:var(--gold-light);
-  }
-
-  .cat-icon svg{width:100%; height:100%;}
-
   .cat-label{
     font-weight:600;
     font-size:0.95rem;
@@ -432,27 +399,6 @@
     background-position:center;
     background-color:#0f0f11;
   }
-
-  .quick-add{
-    position:absolute;
-    top:8px;
-    right:8px;
-    width:30px;
-    height:30px;
-    border-radius:50%;
-    border:none;
-    background:rgba(0,0,0,0.55);
-    color:var(--gold-light);
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    backdrop-filter:blur(4px);
-    transition:background .15s, color .15s;
-  }
-
-  .quick-add svg{width:16px; height:16px;}
-
-  .quick-add.added{background:var(--gold); color:#15130d;}
 
   .badge-sample{
     position:absolute;
@@ -841,10 +787,6 @@
     <p class="tagline">más que un accesorio</p>
     <p class="hero-desc">Gorras, playeras, hoodies y crocs con actitud propia.</p>
     <a class="btn-primary" href="#categorias">Ver colección</a>
-    <div class="hero-scroll" aria-hidden="true">
-      <span>Sigue explorando</span>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-    </div>
   </div>
 </section>
 
@@ -938,7 +880,6 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-client.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/sample-data.js"></script>
 <script src="js/main.js"></script>
 </body>
