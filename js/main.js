@@ -239,20 +239,15 @@ function renderFeatured(products) {
   const track = document.getElementById('featured-track');
 
   const featured = products.filter((p) => p.featured);
-  const items = (featured.length ? featured : products).slice(0, FEATURED_LIMIT);
+  const real = (featured.length ? featured : products).slice(0, FEATURED_LIMIT);
+  const examples = buildExampleProducts({ id: 'destacados', name: 'Producto' }).slice(0, Math.max(0, EXAMPLE_SLOTS - real.length));
+  const items = real.concat(examples);
 
   const divider = document.getElementById('featured-divider');
-
-  if (items.length === 0) {
-    section.hidden = true;
-    if (divider) divider.hidden = true;
-    return;
-  }
-
   if (divider) divider.hidden = false;
 
   track.innerHTML = '';
-  items.forEach((p) => track.appendChild(buildProductCard(p, categoryNameForId(p.category_id))));
+  items.forEach((p) => track.appendChild(buildProductCard(p, p.sample ? '' : categoryNameForId(p.category_id))));
   section.hidden = false;
   track.scrollLeft = 0;
   updateFeaturedControls();
