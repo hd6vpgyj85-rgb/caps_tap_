@@ -841,6 +841,66 @@
       scroll-behavior:auto !important;
     }
   }
+
+  .cat-preview{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:100%;
+    aspect-ratio:5 / 2;
+    margin-top:6px;
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:hidden;
+    background:#0f0f11;
+    text-align:center;
+  }
+
+  .cat-preview-bg{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+  }
+
+  .cat-preview::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(10,10,10,0.45), rgba(10,10,10,0.78));
+  }
+
+  .cat-preview-name, .cat-preview-meta{position:relative; z-index:1;}
+
+  .cat-preview-name{
+    font-family:'Playfair Display', serif;
+    font-size:1.5rem;
+    font-weight:700;
+    color:var(--gold-light);
+    text-shadow:0 2px 12px rgba(0,0,0,0.6);
+  }
+
+  .cat-preview-meta{margin-top:2px; color:#d8d4cb; font-size:0.74rem; letter-spacing:0.05em;}
+
+  .cat-image-actions{display:flex; gap:8px; margin-top:10px;}
+
+  .cat-image-actions [hidden]{display:none;}
+
+  .cat-image-warning{color:#e8c37a;}
+
+  .cat-image-warning[hidden]{display:none;}
+
+  .cat-thumb{
+    width:56px;
+    height:40px;
+    border-radius:8px;
+    background-size:cover;
+    background-position:center;
+    flex-shrink:0;
+    border:1px solid var(--border);
+  }
 </style>
 </head>
 <body>
@@ -1030,6 +1090,20 @@
             <input type="hidden" id="category-id">
             <label for="category-name">Nombre</label>
             <input type="text" id="category-name" required placeholder="Gorras">
+
+            <label>Imagen de portada (opcional)</label>
+            <div id="category-preview" class="cat-preview">
+              <span class="cat-preview-bg" id="category-preview-bg"></span>
+              <span class="cat-preview-name" id="category-preview-name">Gorras</span>
+              <span class="cat-preview-meta">Así se verá en tu tienda</span>
+            </div>
+            <div class="cat-image-actions">
+              <button type="button" id="category-image-trigger" class="btn btn-ghost btn-small">Elegir imagen</button>
+              <button type="button" id="category-image-remove" class="btn btn-ghost btn-small" hidden>Quitar imagen</button>
+            </div>
+            <input type="file" id="category-image-input" accept="image/*" hidden>
+            <p class="field-hint">Tamaño recomendado: <strong>1500 × 600 px</strong> (horizontal, proporción 5:2). Deja lo importante al centro. Si tu foto tiene otra medida, la recortamos al centro automáticamente.</p>
+            <p id="category-image-warning" class="field-hint cat-image-warning" hidden></p>
             <div class="form-actions">
               <button type="submit" class="btn btn-solid btn-block">Guardar categoría</button>
             </div>

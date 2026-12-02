@@ -60,6 +60,8 @@ async function loadCategoriaData() {
   document.querySelector('meta[property="og:title"]').setAttribute('content', `${catCurrent.name} — Caps Tap`);
   document.getElementById('cat-title').textContent = catCurrent.name;
 
+  if (catCurrent.image_url) applyCategoryBanner(catCurrent.image_url);
+
   if (usingSampleCat) {
     catProducts = SAMPLE_PRODUCTS.filter((p) => p.category_id === catCurrent.id && p.in_stock);
   } else {
@@ -172,4 +174,21 @@ function setupCategoriaSearch() {
     refreshCategoria();
     input.focus();
   });
+}
+
+function applyCategoryBanner(url) {
+  const head = document.querySelector('.page-head');
+  const kicker = head.querySelector('.kicker');
+  const title = document.getElementById('cat-title');
+  if (!head || head.querySelector('.cat-banner')) return;
+
+  const banner = document.createElement('div');
+  banner.className = 'cat-banner';
+  head.insertBefore(banner, kicker);
+  banner.append(kicker, title);
+  head.classList.add('has-image');
+
+  const probe = new Image();
+  probe.onload = () => { banner.style.backgroundImage = `url('${url}')`; };
+  probe.src = url;
 }

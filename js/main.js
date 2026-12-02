@@ -116,7 +116,7 @@ function renderQuickCategories(products) {
     const real = featured.concat(items.filter((p) => !p.featured)).slice(0, FEATURED_LIMIT);
     const preview = real.concat(buildExampleProducts(cat).slice(0, Math.max(0, EXAMPLE_SLOTS - real.length)));
     const withImage = featured.concat(items).find((p) => getProductImages(p).length > 0);
-    const cover = withImage ? getProductImages(withImage)[0] : '';
+    const cover = cat.image_url || (withImage ? getProductImages(withImage)[0] : '');
 
     const item = document.createElement('div');
     item.className = 'quick-item';

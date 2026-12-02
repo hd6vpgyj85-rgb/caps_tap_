@@ -8,6 +8,7 @@ create table if not exists categories (
   name text not null,
   slug text not null unique,
   icon text,
+  image_url text,
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );

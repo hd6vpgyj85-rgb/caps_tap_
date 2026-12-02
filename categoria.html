@@ -1562,6 +1562,44 @@
   @media (prefers-reduced-motion: reduce){
     .btn-add-cart.added, .btn-add-cart .added-check, .cart-wiggle, .wa-boing{animation:none;}
   }
+
+  .page-head.has-image{
+    position:relative;
+    max-width:1200px;
+    margin:16px auto 0;
+    padding:0 20px 28px;
+  }
+
+  .cat-banner{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    aspect-ratio:5 / 2;
+    max-height:340px;
+    width:100%;
+    margin:0 auto 22px;
+    border-radius:var(--radius);
+    overflow:hidden;
+    border:1px solid var(--border);
+    background:#0f0f11 center / cover no-repeat;
+  }
+
+  .cat-banner::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(10,10,10,0.35), rgba(10,10,10,0.78));
+  }
+
+  .cat-banner > *{position:relative; z-index:1;}
+
+  .cat-banner .kicker{margin-bottom:4px;}
+
+  .cat-banner h1{margin-bottom:0; text-shadow:0 2px 14px rgba(0,0,0,0.6);}
+
+  .page-head.has-image > p, .page-head.has-image .search-box{max-width:720px; margin-left:auto; margin-right:auto;}
 </style>
 </head>
 <body>
