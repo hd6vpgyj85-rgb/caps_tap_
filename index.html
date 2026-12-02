@@ -320,44 +320,118 @@
     margin-bottom:22px;
   }
 
-  /* CATEGORY PILLS */
-  .category-grid{
-    display:flex;
-    gap:10px;
-    overflow-x:auto;
-    padding-bottom:2px;
-    scrollbar-width:none;
-    -ms-overflow-style:none;
+  /* CATEGORY SHOWCASE */
+  .category-showcase{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:18px;
   }
 
-  .category-grid::-webkit-scrollbar{display:none;}
-
-  .category-card{
-    display:inline-block;
-    flex:0 0 auto;
+  .cat-card{
     background:var(--card);
     border:1px solid var(--border);
-    border-radius:999px;
-    padding:12px 22px;
+    border-radius:22px;
+    padding:26px 16px 20px;
+    transition:border-color .2s ease;
+  }
+
+  .cat-card:hover{border-color:rgba(201,168,118,0.5);}
+
+  .cat-card-head{
+    display:block;
+    text-align:center;
+    margin-bottom:20px;
+  }
+
+  .cat-card-head h3{
+    font-size:1.7rem;
+    color:var(--gold-light);
+    margin-bottom:4px;
+  }
+
+  .cat-card-meta{
+    color:var(--text-muted);
+    font-size:0.85rem;
+    font-weight:500;
+    transition:color .2s ease, letter-spacing .2s ease;
+  }
+
+  .cat-card-head:hover .cat-card-meta{color:var(--gold-light); letter-spacing:0.03em;}
+
+  .cat-preview{
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    gap:10px;
+  }
+
+  .mini-img.no-image::after{font-size:0.7rem; text-align:center;}
+
+  .mini-product{
+    flex:0 1 calc((100% - 20px) / 3);
+    min-width:0;
+    background:none;
+    border:none;
+    padding:0;
     color:var(--text);
-    white-space:nowrap;
-    transition:background .15s, border-color .15s, color .15s;
+    text-align:left;
   }
 
-  .category-card:hover{
-    border-color:var(--gold);
+  .mini-img{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    border-radius:14px;
+    overflow:hidden;
+    background:#0f0f11;
+    border:1px solid var(--border);
+    transition:border-color .2s ease;
   }
 
-  .category-card.active{
-    background:var(--gold-light);
-    border-color:var(--gold-light);
-    color:#15130d;
+  .mini-product:hover .mini-img{border-color:var(--gold);}
+
+  .mini-product:hover .product-img-bg{transform:scale(1.06);}
+
+  .mini-tag{
+    position:absolute;
+    top:6px;
+    right:6px;
+    background:var(--danger);
+    color:#fff;
+    font-size:0.6rem;
+    font-weight:700;
+    padding:2px 7px;
+    border-radius:999px;
   }
 
-  .cat-label{
+  .mini-tag.soldout{background:#3a3a3a;}
+
+  .mini-name{
+    display:-webkit-box;
+    -webkit-line-clamp:2;
+    -webkit-box-orient:vertical;
+    overflow:hidden;
+    margin-top:8px;
+    font-size:0.8rem;
     font-weight:600;
-    font-size:0.92rem;
-    letter-spacing:0.03em;
+    line-height:1.25;
+  }
+
+  .mini-price{display:block; margin-top:3px; color:var(--gold); font-size:0.8rem; font-weight:700;}
+
+  .cat-empty{
+    color:var(--text-muted);
+    font-size:0.88rem;
+    text-align:center;
+    padding:6px 0 4px;
+  }
+
+  @media (min-width:760px){
+    .category-showcase{grid-template-columns:repeat(2, 1fr);}
+  }
+
+  @media (min-width:1100px){
+    .category-showcase{grid-template-columns:repeat(3, 1fr);}
   }
 
   /* PRODUCT GRID */
@@ -452,8 +526,6 @@
     max-width:1200px;
     margin:0 auto;
   }
-
-  #destacados[hidden]{display:none;}
 
   /* CONTACT CTA */
   .contact-cta{
@@ -1287,13 +1359,8 @@
 
 <section id="categorias" class="section">
   <h2 data-reveal>Categorías</h2>
-  <p class="section-sub">Elige una y ve solo esos productos.</p>
-  <div id="category-grid" class="category-grid"></div>
-</section>
-
-<section id="destacados" class="section" hidden>
-  <h2 data-reveal>Destacados</h2>
-  <div id="featured-grid" class="product-grid"></div>
+  <p class="section-sub">Un vistazo a lo más destacado de cada una.</p>
+  <div id="category-grid" class="category-showcase"></div>
   <a class="section-link" href="tienda.html">Ver toda la tienda</a>
 </section>
 

@@ -4,13 +4,13 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 
 ## Estructura
 
-- `index.html` — página principal (hero, categorías, destacados, carrito, contacto)
+- `index.html` — página principal (hero, categorías con vistazo de productos destacados, carrito, contacto)
 - `categoria.html` — una página por categoría (se abre como `categoria.html?c=gorras`; usa el nombre de la categoría de Supabase, no hay que crear archivos nuevos)
 - `tienda.html` — catálogo completo con buscador por nombre (todos los productos, sin filtrar por categoría)
 - `admin.html` — panel privado para administrar categorías y productos
 - `js/config.js` — credenciales y configuración (edítalo con tus datos)
 - `js/shared.js` — lógica compartida entre `index.html` y `tienda.html` (carrito, modal de producto, menú, WhatsApp flotante)
-- `js/main.js` — lógica propia de la página principal (categorías, destacados)
+- `js/main.js` — lógica propia de la página principal (categorías con destacados)
 - `js/categoria.js` — lógica de la página de categoría
 - `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
