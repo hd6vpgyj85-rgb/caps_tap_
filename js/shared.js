@@ -21,6 +21,81 @@ function hasSalePrice(product) {
   return product.compare_at_price && Number(product.compare_at_price) > Number(product.price);
 }
 
+function whatsappUrl(text) {
+  return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+}
+
+/* ---------- DETALLES: avisos, animaciones, carga ---------- */
+
+let toastTimer = null;
+
+function showToast(message) {
+  let toast = document.getElementById('toast');
+  if (!toast) {
+    toast = document.createElement('div');
+    toast.id = 'toast';
+    toast.className = 'toast';
+    toast.setAttribute('role', 'status');
+    document.body.appendChild(toast);
+  }
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+}
+
+let revealObserver = null;
+
+function observeReveal(el) {
+  el.classList.add('reveal');
+
+  if (!('IntersectionObserver' in window)) {
+    el.classList.add('in');
+    return;
+  }
+
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver((entries) => {
+      entries.filter((e) => e.isIntersecting).forEach((entry, i) => {
+        const target = entry.target;
+        const delay = Math.min(i, 8) * 70;
+        target.style.transitionDelay = delay + 'ms';
+        target.classList.add('in');
+        revealObserver.unobserve(target);
+        setTimeout(() => {
+          target.classList.remove('reveal', 'in');
+          target.style.transitionDelay = '';
+        }, 900 + delay);
+      });
+    }, { threshold: 0.12 });
+  }
+
+  revealObserver.observe(el);
+}
+
+function setupReveal() {
+  document.querySelectorAll('[data-reveal]').forEach(observeReveal);
+}
+
+function renderSkeletons(container, count = 4) {
+  container.innerHTML = Array.from({ length: count }, () => `
+    <div class="skeleton-card">
+      <div class="skeleton-img"></div>
+      <div class="skeleton-line"></div>
+      <div class="skeleton-line short"></div>
+    </div>
+  `).join('');
+}
+
+function setupHeaderScroll() {
+  const header = document.querySelector('.site-header');
+  if (!header) return;
+
+  const update = () => header.classList.toggle('scrolled', window.scrollY > 8);
+  update();
+  window.addEventListener('scroll', update, { passive: true });
+}
+
 function setupStaticLinks() {
   const greeting = encodeURIComponent('Hola, quiero más información sobre sus productos.');
   const waLink = `https://wa.me/${WHATSAPP_NUMBER}?text=${greeting}`;
@@ -123,7 +198,8 @@ function buildProductCard(product, categoryName) {
   const pct = sale ? Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100) : 0;
 
   card.innerHTML = `
-    <div class="product-img" style="background-image:url('${cover}')">
+    <div class="product-img${cover ? '' : ' no-image'}">
+      <div class="product-img-bg"></div>
       ${product.sample ? '<span class="badge-sample">Ejemplo</span>' : ''}
       ${sale ? `<span class="badge-off">-${pct}%</span>` : ''}
     </div>
@@ -135,7 +211,29 @@ function buildProductCard(product, categoryName) {
     </div>
   `;
 
+  if (cover) {
+    const bg = card.querySelector('.product-img-bg');
+    const probe = new Image();
+    probe.onload = () => {
+      bg.style.backgroundImage = `url('${cover}')`;
+      bg.classList.add('loaded');
+    };
+    probe.onerror = () => card.querySelector('.product-img').classList.add('no-image');
+    probe.src = cover;
+  }
+
+  card.tabIndex = 0;
+  card.setAttribute('role', 'button');
+  card.setAttribute('aria-label', `Ver ${product.name}`);
   card.addEventListener('click', () => openModal(product, categoryName));
+  card.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      openModal(product, categoryName);
+    }
+  });
+
+  observeReveal(card);
 
   return card;
 }
@@ -143,12 +241,30 @@ function buildProductCard(product, categoryName) {
 /* ---------- MODAL DE PRODUCTO ---------- */
 
 let currentModalProduct = null;
+let modalImages = [];
+let modalIndex = 0;
+
+function showModalImage(index) {
+  if (modalImages.length === 0) return;
+
+  modalIndex = (index + modalImages.length) % modalImages.length;
+  document.getElementById('modal-img').src = modalImages[modalIndex];
+  document.querySelectorAll('#modal-thumbs .modal-thumb').forEach((el, idx) => {
+    el.classList.toggle('active', idx === modalIndex);
+  });
+}
 
 function openModal(product, categoryName) {
   currentModalProduct = product;
 
   const images = getProductImages(product);
+  modalImages = images;
+  modalIndex = 0;
+
+  const media = document.getElementById('modal-media');
   const mainImg = document.getElementById('modal-img');
+  media.classList.toggle('no-image', images.length === 0);
+  mainImg.style.visibility = images.length ? 'visible' : 'hidden';
   mainImg.src = images[0] || '';
 
   const thumbs = document.getElementById('modal-thumbs');
@@ -160,11 +276,8 @@ function openModal(product, categoryName) {
       thumb.type = 'button';
       thumb.className = 'modal-thumb' + (idx === 0 ? ' active' : '');
       thumb.style.backgroundImage = `url('${url}')`;
-      thumb.addEventListener('click', () => {
-        mainImg.src = url;
-        thumbs.querySelectorAll('.modal-thumb').forEach((el) => el.classList.remove('active'));
-        thumb.classList.add('active');
-      });
+      thumb.setAttribute('aria-label', `Ver foto ${idx + 1}`);
+      thumb.addEventListener('click', () => showModalImage(idx));
       thumbs.appendChild(thumb);
     });
   } else {
@@ -182,8 +295,8 @@ function openModal(product, categoryName) {
     priceEl.textContent = formatMoney(product.price);
   }
 
-  const msg = `Hola, me interesa este producto:\n*${product.name}*\nPrecio: ${formatMoney(product.price)}`;
-  document.getElementById('modal-whatsapp-btn').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  const msg = `Hola Caps Tap, me interesa este producto:\n*${product.name}*\nPrecio: ${formatMoney(product.price)}\n¿Lo tienen disponible?`;
+  document.getElementById('modal-whatsapp-btn').href = whatsappUrl(msg);
 
   document.getElementById('product-modal').classList.add('open');
   document.body.style.overflow = 'hidden';
@@ -200,6 +313,20 @@ function closeModal() {
 function setupModal() {
   document.querySelector('#product-modal .modal-backdrop').addEventListener('click', closeModal);
   document.querySelector('#product-modal .modal-close').addEventListener('click', closeModal);
+
+  const media = document.getElementById('modal-media');
+  let swipeStartX = null;
+
+  media.addEventListener('touchstart', (e) => {
+    swipeStartX = e.touches[0].clientX;
+  }, { passive: true });
+
+  media.addEventListener('touchend', (e) => {
+    if (swipeStartX === null || modalImages.length < 2) return;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    if (Math.abs(dx) > 40) showModalImage(modalIndex + (dx < 0 ? 1 : -1));
+    swipeStartX = null;
+  });
 
   document.getElementById('modal-add-cart').addEventListener('click', () => {
     if (!currentModalProduct) return;
@@ -248,6 +375,8 @@ function addToCart(product) {
   }
 
   saveCart(cart);
+  showToast('Listo, agregado a tu carrito');
+  if (navigator.vibrate) navigator.vibrate(15);
 }
 
 function removeFromCart(id) {
@@ -271,11 +400,20 @@ function changeQty(id, delta) {
   renderCart();
 }
 
+let lastCartCount = null;
+
 function updateCartBadge() {
   const cart = getCart();
   const count = cart.reduce((sum, i) => sum + i.qty, 0);
   const badge = document.getElementById('cart-count');
   if (!badge) return;
+
+  if (lastCartCount !== null && count > lastCartCount) {
+    badge.classList.remove('bump');
+    void badge.offsetWidth;
+    badge.classList.add('bump');
+  }
+  lastCartCount = count;
 
   if (count > 0) {
     badge.textContent = count;
@@ -333,8 +471,8 @@ function renderCart() {
   document.getElementById('cart-total').textContent = formatMoney(total);
 
   const lines = cart.map((i) => `• ${i.name} x${i.qty} — ${formatMoney(i.price * i.qty)}`).join('\n');
-  const msg = `Hola, me interesan estos productos:\n${lines}\n\nTotal: ${formatMoney(total)}`;
-  document.getElementById('cart-whatsapp-btn').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`;
+  const msg = `Hola Caps Tap, quiero hacer este pedido:\n${lines}\n\nTotal: ${formatMoney(total)}\n¿Me confirman disponibilidad? Gracias.`;
+  document.getElementById('cart-whatsapp-btn').href = whatsappUrl(msg);
 }
 
 function openCart() {
@@ -410,6 +548,13 @@ function closeMobileMenu() {
 
 function setupKeyboardClose() {
   document.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      if (document.getElementById('product-modal').classList.contains('open')) {
+        showModalImage(modalIndex + (e.key === 'ArrowRight' ? 1 : -1));
+      }
+      return;
+    }
+
     if (e.key !== 'Escape') return;
     closeModal();
     closeCart();

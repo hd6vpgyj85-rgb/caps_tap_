@@ -21,6 +21,7 @@ async function init() {
   setupProductForm();
   setupImagePicker();
   setupProductToolbar();
+  setupDelights();
 
   if (DEMO_MODE) {
     demoCategories = JSON.parse(JSON.stringify(SAMPLE_CATEGORIES));
@@ -57,8 +58,30 @@ async function showDashboard(email) {
     userEmailEl.textContent = email;
   }
 
+  setGreeting();
   await loadCategories();
   await loadProducts();
+}
+
+function setGreeting() {
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? 'Buenos días' : hour < 19 ? 'Buenas tardes' : 'Buenas noches';
+  document.getElementById('panel-greeting').textContent = greeting;
+}
+
+function setupDelights() {
+  const pwd = document.getElementById('login-password');
+  const toggle = document.getElementById('toggle-password');
+  toggle.addEventListener('click', () => {
+    const hidden = pwd.type === 'password';
+    pwd.type = hidden ? 'text' : 'password';
+    toggle.textContent = hidden ? 'Ocultar' : 'Ver';
+  });
+
+  document.getElementById('quick-add-product').addEventListener('click', () => {
+    document.querySelector('.nav-btn[data-tab="productos"]').click();
+    setTimeout(() => document.getElementById('product-name').focus(), 150);
+  });
 }
 
 function setupLogin() {
@@ -124,6 +147,12 @@ function nextDemoId(prefix) {
 }
 
 function showStatus(el, text, isError) {
+  if (!isError) {
+    el.style.display = 'none';
+    showToast(text);
+    return;
+  }
+
   el.style.color = isError ? '#e0575a' : '';
   el.textContent = text;
   el.style.display = 'block';
@@ -133,7 +162,17 @@ function showStatus(el, text, isError) {
 function updateStats() {
   document.getElementById('stat-products').textContent = allProductsLoaded.length;
   document.getElementById('stat-categories').textContent = allCategories.length;
-  document.getElementById('stat-offers').textContent = allProductsLoaded.filter((p) => hasSalePrice(p)).length;
+  const offers = allProductsLoaded.filter((p) => hasSalePrice(p)).length;
+  document.getElementById('stat-offers').textContent = offers;
+
+  const tip = document.getElementById('panel-tip');
+  if (allProductsLoaded.length === 0) {
+    tip.textContent = 'Tu tienda está lista para su primer producto. Toca "Subir un producto", agrega fotos, nombre y precio, y listo.';
+  } else if (offers === 0) {
+    tip.textContent = 'Tip: activa "Producto en oferta" en alguno para que se vea el descuento tachado y llame más la atención.';
+  } else {
+    tip.textContent = 'Todo en orden. Si cambia un precio, edítalo aquí y se actualiza al instante en tu tienda.';
+  }
 }
 
 /* ---------- CATEGORIES ---------- */
@@ -212,7 +251,7 @@ function setupCategoryForm() {
       } else {
         demoCategories.push({ id: nextDemoId('demo-cat'), sort_order: demoCategories.length, ...payload });
       }
-      showStatus(statusEl, 'Guardado en modo demo (no se guarda en Supabase).', false);
+      showStatus(statusEl, 'Categoría guardada (modo demo, no se guarda en Supabase).', false);
       resetCategoryForm();
       await loadCategories();
       return;
@@ -230,7 +269,7 @@ function setupCategoryForm() {
       return;
     }
 
-    showStatus(statusEl, 'Guardado correctamente.', false);
+    showStatus(statusEl, 'Categoría guardada.', false);
     resetCategoryForm();
     await loadCategories();
   });
@@ -259,6 +298,7 @@ async function deleteCategory(cat) {
 
   if (DEMO_MODE) {
     demoCategories = demoCategories.filter((c) => c.id !== cat.id);
+    showToast('Categoría eliminada');
     await loadCategories();
     await loadProducts();
     return;
@@ -269,6 +309,7 @@ async function deleteCategory(cat) {
     alert('Error al eliminar: ' + error.message);
     return;
   }
+  showToast('Categoría eliminada');
   await loadCategories();
   await loadProducts();
 }
@@ -327,13 +368,14 @@ function renderImageList() {
   });
 }
 
-async function uploadPendingImages() {
+async function uploadPendingImages(onProgress) {
   if (DEMO_MODE) {
     return pendingImageFiles.map((file) => URL.createObjectURL(file));
   }
 
   const urls = [];
-  for (const file of pendingImageFiles) {
+  for (const [index, file] of pendingImageFiles.entries()) {
+    if (onProgress) onProgress(index + 1, pendingImageFiles.length);
     const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name.replace(/\s+/g, '_')}`;
     const { error } = await supabaseClient.storage.from('products').upload(path, file);
     if (error) throw error;
@@ -411,7 +453,7 @@ function renderProductsList(products) {
   list.innerHTML = '';
 
   if (products.length === 0) {
-    list.innerHTML = '<p class="empty-note">No hay productos aquí todavía.</p>';
+    list.innerHTML = '<p class="empty-note">Aquí aparecerán tus productos. Sube el primero con "Agregar fotos".</p>';
     return;
   }
 
@@ -495,7 +537,9 @@ function setupProductForm() {
 
     let uploadedUrls = [];
     try {
-      uploadedUrls = await uploadPendingImages();
+      uploadedUrls = await uploadPendingImages((current, total) => {
+        statusEl.textContent = `Subiendo foto ${current} de ${total}...`;
+      });
     } catch (err) {
       submitBtn.disabled = false;
       showStatus(statusEl, 'Error al subir imágenes: ' + err.message, true);
@@ -514,7 +558,7 @@ function setupProductForm() {
       }
 
       submitBtn.disabled = false;
-      statusEl.textContent = 'Guardado en modo demo (no se guarda en Supabase).';
+      showStatus(statusEl, 'Producto guardado (modo demo, no se guarda en Supabase).', false);
       resetProductForm();
       await loadProducts();
       return;
@@ -534,7 +578,7 @@ function setupProductForm() {
       return;
     }
 
-    showStatus(statusEl, 'Guardado correctamente.', false);
+    showStatus(statusEl, 'Producto guardado. Ya está en tu tienda.', false);
     resetProductForm();
     await loadProducts();
   });
@@ -587,6 +631,7 @@ async function deleteProduct(product) {
 
   if (DEMO_MODE) {
     demoProducts = demoProducts.filter((p) => p.id !== product.id);
+    showToast('Producto eliminado');
     await loadProducts();
     return;
   }
@@ -596,5 +641,6 @@ async function deleteProduct(product) {
     alert('Error al eliminar: ' + error.message);
     return;
   }
+  showToast('Producto eliminado');
   await loadProducts();
 }

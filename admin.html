@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CAPS TAP — Admin</title>
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#141414">
 <link rel="icon" href="assets/logo.jpg">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -41,7 +42,7 @@
 
   h1, h2{font-family:'Playfair Display', serif;}
 
-  a{color:inherit;}
+  a{color:inherit; text-decoration:none;}
 
   button{font-family:inherit; cursor:pointer;}
 
@@ -318,6 +319,21 @@
 
   .stat-label{color:var(--text-muted); font-size:0.9rem;}
 
+  @media (max-width:639px){
+    .stat-card{
+      display:grid;
+      grid-template-columns:auto 1fr;
+      grid-template-areas:"icon number" "icon label";
+      column-gap:16px;
+      align-items:center;
+      padding:16px 18px;
+    }
+
+    .stat-icon{grid-area:icon; margin-bottom:0;}
+    .stat-number{grid-area:number; font-size:1.9rem; line-height:1.1;}
+    .stat-label{grid-area:label;}
+  }
+
   @media (min-width:640px){
     .stat-grid{flex-direction:row;}
     .stat-card{flex:1;}
@@ -333,6 +349,8 @@
   @media (min-width:860px){
     .admin-grid{grid-template-columns:360px 1fr;}
   }
+
+  .admin-grid > *{min-width:0;}
 
   .panel{
     background:var(--card);
@@ -608,6 +626,76 @@
   }
 
   .demo-banner[hidden]{display:none;}
+  ::selection{background:var(--gold); color:#15130d;}
+
+  :focus-visible{outline:2px solid var(--gold); outline-offset:3px; border-radius:6px;}
+
+  .panel-sub{color:var(--text-muted); margin:-12px 0 22px; font-size:0.95rem;}
+
+  .quick-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:22px;}
+
+  .panel-tip{
+    margin-top:18px;
+    padding:14px 16px;
+    border:1px dashed var(--border);
+    border-radius:12px;
+    color:var(--text-muted);
+    font-size:0.88rem;
+  }
+
+  .password-wrap{position:relative;}
+
+  .password-wrap input{padding-right:64px;}
+
+  .password-toggle{
+    position:absolute;
+    right:6px;
+    top:50%;
+    transform:translateY(-50%);
+    background:transparent;
+    border:none;
+    color:var(--text-muted);
+    font-size:0.78rem;
+    font-weight:600;
+    padding:6px 10px;
+  }
+
+  .password-toggle:hover{color:var(--gold-light);}
+
+  .toast{
+    position:fixed;
+    left:50%;
+    bottom:92px;
+    transform:translate(-50%, 16px);
+    max-width:calc(100vw - 40px);
+    background:var(--card);
+    border:1px solid var(--gold);
+    color:var(--text);
+    padding:12px 22px;
+    border-radius:999px;
+    font-size:0.88rem;
+    font-weight:500;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.45);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:300;
+  }
+
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  .stat-card{transition:transform .2s ease, border-color .2s ease;}
+
+  .stat-card:hover{transform:translateY(-3px); border-color:var(--gold);}
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration:.01ms !important;
+      transition-duration:.01ms !important;
+      scroll-behavior:auto !important;
+    }
+  }
 </style>
 </head>
 <body>
@@ -621,7 +709,10 @@
       <label for="login-email">Correo</label>
       <input type="email" id="login-email" required autocomplete="username">
       <label for="login-password">Contraseña</label>
-      <input type="password" id="login-password" required autocomplete="current-password">
+      <div class="password-wrap">
+        <input type="password" id="login-password" required autocomplete="current-password">
+        <button type="button" id="toggle-password" class="password-toggle">Ver</button>
+      </div>
       <button type="submit" class="btn btn-block">Entrar</button>
       <p id="login-error"></p>
     </form>
@@ -650,7 +741,8 @@
   <main>
     <section id="tab-panel" class="admin-tab active">
       <p class="page-title">Caps Tap</p>
-      <h1 class="page-heading">Panel</h1>
+      <h1 class="page-heading" id="panel-greeting">Panel</h1>
+      <p class="panel-sub">Así va tu tienda hoy.</p>
       <div class="stat-grid">
         <div class="stat-card">
           <div class="stat-icon">
@@ -674,6 +766,11 @@
           <div class="stat-label">En oferta</div>
         </div>
       </div>
+      <div class="quick-actions">
+        <button type="button" class="btn btn-solid" id="quick-add-product">Subir un producto</button>
+        <a class="btn" href="index.html" target="_blank" rel="noopener">Ver mi tienda</a>
+      </div>
+      <p id="panel-tip" class="panel-tip"></p>
     </section>
 
     <section id="tab-productos" class="admin-tab">

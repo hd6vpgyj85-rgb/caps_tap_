@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Tienda — CAPS TAP</title>
 <meta name="description" content="Busca y explora todos los productos de Caps Tap.">
+<meta name="theme-color" content="#141414">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Tienda — CAPS TAP">
+<meta property="og:description" content="Busca y explora todos los productos de Caps Tap.">
+<meta property="og:site_name" content="Caps Tap">
+<meta property="og:image" content="https://caps-tap.capstap02.workers.dev/assets/logo.jpg">
 <link rel="icon" href="assets/logo.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg: #141414;
@@ -249,6 +255,51 @@
 
   .search-box input:focus{outline:none;}
 
+  .search-box:focus-within{border-color:var(--gold);}
+
+  .search-box input::-webkit-search-cancel-button{-webkit-appearance:none; appearance:none; display:none;}
+
+  .search-clear{
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    border:none;
+    background:var(--bg-soft);
+    color:var(--text-muted);
+    font-size:1.1rem;
+    line-height:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+  }
+
+  .search-clear[hidden]{display:none;}
+
+  .search-clear:hover{color:var(--text);}
+
+  .results-count{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.85rem;
+    margin-bottom:18px;
+    min-height:1.3em;
+  }
+
+  .btn-primary{
+    display:inline-block;
+    padding:14px 32px;
+    border:1px solid var(--gold);
+    border-radius:999px;
+    color:var(--gold-light);
+    font-weight:600;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    transition:background .2s, color .2s;
+  }
+
+  .btn-primary:hover{background:var(--gold); color:#15130d;}
+
   /* PRODUCTS SECTION */
   .section{
     max-width:1200px;
@@ -447,9 +498,9 @@
 
   #modal-img{
     width:100%;
-    aspect-ratio:1/1;
+    height:100%;
     object-fit:cover;
-    background:#0f0f11;
+    display:block;
   }
 
   .modal-thumbs{
@@ -654,6 +705,195 @@
 
   .cart-clear-btn:hover{border-color:var(--text-muted); color:var(--text);}
 
+  /* DETAILS */
+  ::selection{background:var(--gold); color:#15130d;}
+
+  :focus-visible{outline:2px solid var(--gold); outline-offset:3px; border-radius:6px;}
+
+  section[id]{scroll-margin-top:72px;}
+
+  .site-header{transition:box-shadow .3s ease;}
+
+  .site-header.scrolled{box-shadow:0 10px 30px rgba(0,0,0,0.4);}
+
+  .reveal{opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease;}
+
+  .reveal.in{opacity:1; transform:none;}
+
+  .product-img{overflow:hidden;}
+
+  .product-img-bg{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    opacity:0;
+    transition:opacity .5s ease, transform .6s ease;
+  }
+
+  .product-img-bg.loaded{opacity:1;}
+
+  .product-card:hover .product-img-bg{transform:scale(1.06);}
+
+  .no-image::after{
+    content:'CAPS TAP';
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:'Permanent Marker', cursive;
+    font-size:1.3rem;
+    color:rgba(232,211,163,0.14);
+    pointer-events:none;
+  }
+
+  .skeleton-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    padding-bottom:16px;
+  }
+
+  .skeleton-img, .skeleton-line{
+    background:linear-gradient(110deg, #222 30%, #2c2c2c 50%, #222 70%);
+    background-size:200% 100%;
+    animation:shimmer 1.4s linear infinite;
+  }
+
+  .skeleton-img{aspect-ratio:1/1;}
+
+  .skeleton-line{height:12px; border-radius:6px; margin:14px 14px 0;}
+
+  .skeleton-line.short{width:40%;}
+
+  @keyframes shimmer{to{background-position:-200% 0;}}
+
+  .toast{
+    position:fixed;
+    left:50%;
+    top:76px;
+    transform:translate(-50%, -14px);
+    max-width:calc(100vw - 40px);
+    background:var(--card);
+    border:1px solid var(--gold);
+    color:var(--text);
+    padding:12px 22px;
+    border-radius:999px;
+    font-size:0.88rem;
+    font-weight:500;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.45);
+    opacity:0;
+    pointer-events:none;
+    transition:opacity .25s ease, transform .25s ease;
+    z-index:300;
+  }
+
+  .toast.show{opacity:1; transform:translate(-50%, 0);}
+
+  .cart-badge.bump{animation:bump .45s ease;}
+
+  @keyframes bump{40%{transform:scale(1.5);} 100%{transform:scale(1);}}
+
+  .whatsapp-float::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    border-radius:50%;
+    border:2px solid var(--whatsapp);
+    opacity:0;
+    animation:pulse 2.4s ease-out 1s 3;
+    pointer-events:none;
+  }
+
+  @keyframes pulse{
+    0%{transform:scale(1); opacity:.7;}
+    100%{transform:scale(1.7); opacity:0;}
+  }
+
+  .empty-link{color:var(--gold-light); text-decoration:underline; text-underline-offset:3px;}
+
+  .section-sub{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.92rem;
+    margin-top:-14px;
+    margin-bottom:22px;
+  }
+
+  .section-head .section-sub{margin-bottom:0; min-height:1.4em;}
+
+  .section-link{
+    display:block;
+    width:fit-content;
+    margin:26px auto 0;
+    color:var(--gold-light);
+    font-weight:600;
+    font-size:0.92rem;
+    border-bottom:1px solid var(--gold);
+    padding-bottom:2px;
+    transition:letter-spacing .2s ease;
+  }
+
+  .section-link:hover{letter-spacing:0.04em;}
+
+  .footer-nav{
+    display:flex;
+    justify-content:center;
+    gap:22px;
+    margin-bottom:14px;
+    font-weight:500;
+  }
+
+  .footer-nav a:hover{color:var(--gold-light);}
+
+  .footer-love{margin-top:6px; font-size:0.8rem; opacity:.75;}
+
+  .modal-media{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    background:#0f0f11;
+    overflow:hidden;
+  }
+
+  .modal-media.no-image::after{font-size:2.2rem;}
+
+  .cart-empty{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.92rem;
+    padding:20px 6px 26px;
+  }
+
+  .cart-empty-title{
+    font-family:'Playfair Display', serif;
+    font-size:1.15rem;
+    color:var(--text);
+    margin-bottom:6px;
+  }
+
+  .cart-empty .btn-primary{margin-top:18px; background:transparent; font-family:inherit; font-size:0.92rem;}
+
+  .cart-note{
+    font-size:0.78rem;
+    color:var(--text-muted);
+    text-align:center;
+    margin-top:12px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *, *::before, *::after{
+      animation-duration:.01ms !important;
+      animation-iteration-count:1 !important;
+      transition-duration:.01ms !important;
+      scroll-behavior:auto !important;
+    }
+    .reveal{opacity:1; transform:none;}
+  }
+
   @media (min-width:600px){
     .product-grid{grid-template-columns:repeat(3, 1fr);}
   }
@@ -700,11 +940,13 @@
   <p>Todos los productos de Caps Tap, en un solo lugar.</p>
   <div class="search-box">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
-    <input type="search" id="tienda-search-input" placeholder="Buscar productos por nombre..." autofocus>
+    <input type="search" id="tienda-search-input" placeholder="Buscar productos por nombre..." autocomplete="off">
+    <button type="button" id="tienda-search-clear" class="search-clear" hidden aria-label="Borrar búsqueda">&times;</button>
   </div>
 </div>
 
 <section class="section">
+  <p id="tienda-count" class="results-count" aria-live="polite"></p>
   <div id="tienda-grid" class="product-grid"></div>
   <p id="tienda-empty" class="empty-msg" hidden>No encontramos productos con ese nombre.</p>
 </section>
@@ -714,11 +956,16 @@
     <img src="assets/logo.jpg" alt="Caps Tap">
     <span>CAPS TAP</span>
   </div>
+  <nav class="footer-nav">
+    <a href="index.html">Inicio</a>
+    <a href="tienda.html">Tienda</a>
+  </nav>
   <div class="footer-links">
     <a id="footer-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a>
     <a id="footer-email" href="#" hidden>correo</a>
   </div>
   <p>&copy; <span id="footer-year"></span> Caps Tap. Todos los derechos reservados.</p>
+  <p class="footer-love">Hecho con cariño para ti.</p>
 </footer>
 
 <a id="whatsapp-float" class="whatsapp-float" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
@@ -729,7 +976,7 @@
   <div class="modal-backdrop"></div>
   <div class="modal-card">
     <button class="modal-close" aria-label="Cerrar">&times;</button>
-    <img id="modal-img" src="" alt="">
+    <div id="modal-media" class="modal-media"><img id="modal-img" src="" alt=""></div>
     <div id="modal-thumbs" class="modal-thumbs" hidden></div>
     <div class="modal-body">
       <span id="modal-category" class="modal-category"></span>
@@ -754,7 +1001,11 @@
     <div class="modal-body cart-body">
       <h3>Tu carrito</h3>
       <div id="cart-items"></div>
-      <p id="cart-empty" class="empty-msg" hidden>Aún no has agregado productos.</p>
+      <div id="cart-empty" class="cart-empty" hidden>
+        <p class="cart-empty-title">Aún está vacío, pero no por mucho</p>
+        <p>Agrega lo que te guste y lo confirmamos juntos por WhatsApp.</p>
+        <button type="button" id="cart-empty-close" class="btn-primary">Seguir explorando</button>
+      </div>
       <div id="cart-summary" class="cart-summary" hidden>
         <div class="cart-total-row">
           <span>Total</span>
@@ -765,6 +1016,7 @@
           Enviar pedido por WhatsApp
         </a>
         <button id="cart-clear" class="cart-clear-btn" type="button">Vaciar carrito</button>
+        <p class="cart-note">Sin pagos en línea: confirmamos tu pedido contigo por WhatsApp.</p>
       </div>
     </div>
   </div>

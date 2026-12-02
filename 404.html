@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Página no encontrada — CAPS TAP</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="/assets/logo.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Playfair+Display:ital,wght@1,500&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#141414;
+    --border:#2d2d2d;
+    --gold:#c9a876;
+    --gold-light:#e8d3a3;
+    --text:#f3f1ec;
+    --text-muted:#9a9a9f;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scrollbar-width:none;}
+  html::-webkit-scrollbar{display:none;}
+
+  body{
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    text-align:center;
+  }
+
+  .code{
+    font-family:'Permanent Marker', cursive;
+    font-size:clamp(5rem, 24vw, 9rem);
+    line-height:1;
+    color:var(--gold-light);
+    animation:float 4s ease-in-out infinite;
+  }
+
+  h1{
+    font-family:'Playfair Display', serif;
+    font-style:italic;
+    font-weight:500;
+    font-size:1.5rem;
+    color:var(--gold);
+    margin:6px 0 10px;
+  }
+
+  p{color:var(--text-muted); max-width:340px; margin:0 auto 28px;}
+
+  a{
+    display:inline-block;
+    padding:14px 32px;
+    border:1px solid var(--gold);
+    border-radius:999px;
+    color:var(--gold-light);
+    font-weight:600;
+    text-decoration:none;
+    transition:background .2s, color .2s;
+  }
+
+  a:hover{background:var(--gold); color:#15130d;}
+
+  a:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+
+  @keyframes float{
+    0%, 100%{transform:translateY(0) rotate(-2deg);}
+    50%{transform:translateY(-10px) rotate(2deg);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .code{animation:none;}
+  }
+</style>
+</head>
+<body>
+  <main>
+    <div class="code">404</div>
+    <h1>Esta gorra se nos perdió</h1>
+    <p>La página que buscas no existe o cambió de lugar. Pero la tienda sigue llena de cosas buenas.</p>
+    <a href="/index.html">Volver al inicio</a>
+  </main>
+</body>
+</html>

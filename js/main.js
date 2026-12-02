@@ -10,6 +10,8 @@ async function init() {
   setupMobileMenu();
   setupCart();
   setupKeyboardClose();
+  setupHeaderScroll();
+  setupReveal();
   await loadCategories();
   await loadFeatured();
   applyCategoryFromUrl();
@@ -59,13 +61,19 @@ async function selectCategory(cat, btnEl) {
   document.querySelectorAll('.category-card').forEach((b) => b.classList.remove('active'));
   if (btnEl) btnEl.classList.add('active');
 
+  if (btnEl && btnEl.parentElement) {
+    const row = btnEl.parentElement;
+    row.scrollTo({ left: btnEl.offsetLeft - (row.clientWidth - btnEl.clientWidth) / 2, behavior: 'smooth' });
+  }
+
   document.getElementById('productos-title').textContent = cat.name;
+  const sub = document.getElementById('productos-sub');
+  sub.textContent = '';
 
   const grid = document.getElementById('products-grid');
   const emptyMsg = document.getElementById('products-empty');
-  grid.innerHTML = '<p class="loading-msg">Cargando...</p>';
+  renderSkeletons(grid, 4);
   emptyMsg.hidden = true;
-  emptyMsg.textContent = 'Todavía no hay productos en esta categoría.';
 
   let items = [];
 
@@ -86,8 +94,11 @@ async function selectCategory(cat, btnEl) {
   grid.innerHTML = '';
 
   if (items.length === 0) {
+    const ask = whatsappUrl(`Hola Caps Tap, ando buscando algo de ${cat.name}. ¿Qué tienen?`);
+    emptyMsg.innerHTML = `Estamos preparando productos para ${cat.name}. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y te ayudamos a encontrar lo que buscas.`;
     emptyMsg.hidden = false;
   } else {
+    sub.textContent = items.length === 1 ? '1 producto' : `${items.length} productos`;
     items.forEach((p) => grid.appendChild(buildProductCard(p, cat.name)));
   }
 
