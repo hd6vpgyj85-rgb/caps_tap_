@@ -173,8 +173,9 @@ function updateStats() {
   } else if (offers === 0) {
     tip.textContent = 'Tip: activa "Producto en oferta" en alguno para que se vea el descuento tachado y llame más la atención.';
   } else {
-    tip.textContent = 'Todo en orden. Si cambia un precio, edítalo aquí y se actualiza al instante en tu tienda.';
+    tip.textContent = '';
   }
+  tip.hidden = tip.textContent === '';
 }
 
 /* ---------- CATEGORIES ---------- */

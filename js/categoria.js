@@ -20,6 +20,13 @@ async function initCategoria() {
 
   renderSkeletons(document.getElementById('tienda-grid'), 4);
 
+  setupFilters({
+    container: document.getElementById('filter-bar'),
+    getProducts: () => catProducts,
+    getCategories: null,
+    onChange: refreshCategoria,
+  });
+
   await loadCategoriaData();
   setupCategoriaSearch();
 }
@@ -67,7 +74,7 @@ async function loadCategoriaData() {
     catProducts = (!res.error && res.data) ? res.data : [];
   }
 
-  renderCategoryProducts(catProducts, '');
+  refreshCategoria();
 }
 
 function renderCategoryPills() {
@@ -88,7 +95,21 @@ function showCategoryNotFound() {
   document.getElementById('cat-title').textContent = 'No encontramos esa categoría';
   document.getElementById('cat-sub').innerHTML = 'Puede que haya cambiado de nombre. <a class="empty-link" href="index.html#categorias">Ver todas las categorías</a>';
   document.querySelector('.search-box').hidden = true;
+  document.getElementById('filter-bar').hidden = true;
   document.getElementById('tienda-grid').innerHTML = '';
+}
+
+function refreshCategoria() {
+  if (!catCurrent) return;
+
+  const raw = document.getElementById('tienda-search-input').value.trim();
+  const term = raw.toLowerCase();
+
+  let items = catProducts;
+  if (term) items = items.filter((p) => p.name.toLowerCase().includes(term));
+  items = applyProductFilters(items);
+
+  renderCategoryProducts(items, raw);
 }
 
 function renderCategoryProducts(items, term) {
@@ -96,28 +117,43 @@ function renderCategoryProducts(items, term) {
   const emptyMsg = document.getElementById('tienda-empty');
   const count = document.getElementById('tienda-count');
   const sub = document.getElementById('cat-sub');
+  const filtering = activeFilterCount() > 0;
   grid.innerHTML = '';
 
-  if (!term) {
-    sub.textContent = catProducts.length === 0
-      ? 'Muy pronto habrá productos aquí.'
-      : catProducts.length === 1 ? '1 producto' : `${catProducts.length} productos`;
-  }
+  setFilterResultCount(items.length);
+
+  sub.textContent = catProducts.length === 0
+    ? 'Muy pronto habrá productos aquí.'
+    : catProducts.length === 1 ? '1 producto' : `${catProducts.length} productos`;
 
   if (items.length === 0) {
     count.textContent = '';
-    const ask = whatsappUrl(term
-      ? `Hola Caps Tap, ando buscando: ${term} (${catCurrent.name}). ¿Lo tienen?`
-      : `Hola Caps Tap, ando buscando algo de ${catCurrent.name}. ¿Qué tienen?`);
-    emptyMsg.innerHTML = term
-      ? `No encontramos "${term.replace(/</g, '&lt;')}" en ${catCurrent.name}. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y lo buscamos por ti.`
-      : `Estamos preparando productos para ${catCurrent.name}. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y te ayudamos a encontrar lo que buscas.`;
+
+    if (catProducts.length === 0) {
+      const ask = whatsappUrl(`Hola Caps Tap, ando buscando algo de ${catCurrent.name}. ¿Qué tienen?`);
+      emptyMsg.innerHTML = `Estamos preparando productos para ${catCurrent.name}. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y te ayudamos a encontrar lo que buscas.`;
+    } else if (filtering) {
+      emptyMsg.innerHTML = 'No hay productos con esos filtros. <a class="empty-link" href="#" data-clear-filters>Limpiar filtros</a>';
+    } else {
+      const ask = whatsappUrl(`Hola Caps Tap, ando buscando: ${term} (${catCurrent.name}). ¿Lo tienen?`);
+      emptyMsg.innerHTML = `No encontramos "${term.replace(/</g, '&lt;')}" en ${catCurrent.name}. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y lo buscamos por ti.`;
+    }
+
+    const clear = emptyMsg.querySelector('[data-clear-filters]');
+    if (clear) {
+      clear.addEventListener('click', (e) => {
+        e.preventDefault();
+        resetFilters();
+        refreshCategoria();
+      });
+    }
+
     emptyMsg.hidden = false;
     return;
   }
 
   emptyMsg.hidden = true;
-  count.textContent = term ? (items.length === 1 ? '1 resultado' : `${items.length} resultados`) : '';
+  count.textContent = (term || filtering) ? (items.length === 1 ? '1 resultado' : `${items.length} resultados`) : '';
   items.forEach((p) => grid.appendChild(buildProductCard(p, catCurrent.name)));
 }
 
@@ -125,25 +161,15 @@ function setupCategoriaSearch() {
   const input = document.getElementById('tienda-search-input');
   const clearBtn = document.getElementById('tienda-search-clear');
 
-  function run() {
-    const raw = input.value.trim();
-    clearBtn.hidden = raw.length === 0;
-    if (!catCurrent) return;
-
-    if (!raw) {
-      renderCategoryProducts(catProducts, '');
-      return;
-    }
-
-    const term = raw.toLowerCase();
-    renderCategoryProducts(catProducts.filter((p) => p.name.toLowerCase().includes(term)), raw);
-  }
-
-  input.addEventListener('input', run);
+  input.addEventListener('input', () => {
+    clearBtn.hidden = input.value.trim().length === 0;
+    refreshCategoria();
+  });
 
   clearBtn.addEventListener('click', () => {
     input.value = '';
-    run();
+    clearBtn.hidden = true;
+    refreshCategoria();
     input.focus();
   });
 }

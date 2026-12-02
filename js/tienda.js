@@ -14,6 +14,12 @@ async function initTienda() {
   setupHeaderScroll();
   setupReveal();
   setupTiendaSearch();
+  setupFilters({
+    container: document.getElementById('filter-bar'),
+    getProducts: () => allTiendaProducts,
+    getCategories: () => tiendaCategories,
+    onChange: refreshTienda,
+  });
 
   const closeBtn = document.getElementById('cart-empty-close');
   if (closeBtn) closeBtn.addEventListener('click', closeCart);
@@ -56,30 +62,58 @@ async function loadAllProducts() {
     allTiendaProducts = (!error && data) ? data : [];
   }
 
-  renderTiendaProducts(allTiendaProducts, '');
+  refreshTienda();
+}
+
+function refreshTienda() {
+  const raw = document.getElementById('tienda-search-input').value.trim();
+  const term = raw.toLowerCase();
+
+  let items = allTiendaProducts;
+  if (term) items = items.filter((p) => p.name.toLowerCase().includes(term));
+  items = applyProductFilters(items);
+
+  renderTiendaProducts(items, raw);
 }
 
 function renderTiendaProducts(items, term) {
   const grid = document.getElementById('tienda-grid');
   const emptyMsg = document.getElementById('tienda-empty');
   const count = document.getElementById('tienda-count');
+  const filtering = activeFilterCount() > 0;
   grid.innerHTML = '';
+
+  setFilterResultCount(items.length);
 
   if (items.length === 0) {
     count.textContent = '';
-    if (term) {
+
+    if (allTiendaProducts.length === 0) {
+      emptyMsg.textContent = 'Estamos preparando la tienda. Vuelve muy pronto.';
+    } else if (filtering) {
+      emptyMsg.innerHTML = 'No hay productos con esos filtros. <a class="empty-link" href="#" data-clear-filters>Limpiar filtros</a>';
+    } else {
       const ask = whatsappUrl(`Hola Caps Tap, ando buscando: ${term}. ¿Lo tienen?`);
       emptyMsg.innerHTML = `No encontramos "${term.replace(/</g, '&lt;')}" por ahora. <a class="empty-link" href="${ask}" target="_blank" rel="noopener">Escríbenos</a> y lo buscamos por ti.`;
-    } else {
-      emptyMsg.textContent = 'Estamos preparando la tienda. Vuelve muy pronto.';
     }
+
+    const clear = emptyMsg.querySelector('[data-clear-filters]');
+    if (clear) {
+      clear.addEventListener('click', (e) => {
+        e.preventDefault();
+        resetFilters();
+        refreshTienda();
+      });
+    }
+
     emptyMsg.hidden = false;
     return;
   }
 
   emptyMsg.hidden = true;
 
-  if (term) {
+  const narrowed = term || filtering;
+  if (narrowed) {
     count.textContent = items.length === 1 ? '1 resultado' : `${items.length} resultados`;
   } else {
     count.textContent = items.length === 1 ? '1 producto' : `${items.length} productos`;
@@ -94,25 +128,15 @@ function setupTiendaSearch() {
 
   if (window.matchMedia('(hover: hover)').matches) input.focus();
 
-  function runSearch() {
-    const raw = input.value.trim();
-    clearBtn.hidden = raw.length === 0;
-
-    if (!raw) {
-      renderTiendaProducts(allTiendaProducts, '');
-      return;
-    }
-
-    const term = raw.toLowerCase();
-    const filtered = allTiendaProducts.filter((p) => p.name.toLowerCase().includes(term));
-    renderTiendaProducts(filtered, raw);
-  }
-
-  input.addEventListener('input', runSearch);
+  input.addEventListener('input', () => {
+    clearBtn.hidden = input.value.trim().length === 0;
+    refreshTienda();
+  });
 
   clearBtn.addEventListener('click', () => {
     input.value = '';
-    runSearch();
+    clearBtn.hidden = true;
+    refreshTienda();
     input.focus();
   });
 }

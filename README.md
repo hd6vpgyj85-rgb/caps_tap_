@@ -12,6 +12,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 - `js/shared.js` — lógica compartida entre `index.html` y `tienda.html` (carrito, modal de producto, menú, WhatsApp flotante)
 - `js/main.js` — lógica propia de la página principal (categorías, destacados)
 - `js/categoria.js` — lógica de la página de categoría
+- `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
 - `js/admin.js` — lógica del panel admin
 - `js/icons.js` — íconos de categoría (SVG, sin emojis), usados en el panel admin
@@ -90,6 +91,7 @@ Entra a `tudominio/admin.html`. Con `DEMO_MODE = false`, inicia sesión con el c
 - **Categorías** (debajo del hero): al tocar una se abre su propia página, solo con sus productos, un buscador dentro de la categoría y acceso rápido a las demás.
 - **Menú desplegable** (ícono de hamburguesa, pantallas chicas): lleva a "Todos los productos" o a la página de cada categoría.
 - **Buscar** (ícono de lupa): lleva a `tienda.html`, el catálogo completo con buscador por nombre — ahí se ven todos los productos sin excepción, no solo los de una categoría.
+- **Filtros** (en la tienda y en cada categoría): ordenar por precio o nombre, rango de precio, solo ofertas, solo disponibles, talla, marca y categoría, con contador de resultados.
 - **Carrito** (ícono de bolsa): junta productos de interés desde su ficha; desde el carrito se manda un solo mensaje de WhatsApp con todo el pedido y el total.
 - **Ícono de usuario**: acceso directo al panel admin (`admin.html`).
 - **Botón flotante de WhatsApp**: aparece siempre en la esquina inferior derecha al cargar la página, y se puede arrastrar con el dedo o el mouse a donde estorbe menos.

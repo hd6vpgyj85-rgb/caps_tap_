@@ -218,7 +218,8 @@
   /* HERO */
   .hero{
     position:relative;
-    min-height:58vh;
+    min-height:calc(100vh - 62px);
+    min-height:calc(100svh - 62px);
     display:flex;
     align-items:center;
     justify-content:center;
@@ -1238,7 +1239,7 @@
   @media (min-width:900px){
     .product-grid{grid-template-columns:repeat(4, 1fr);}
     .nav-wrap{padding:14px 24px;}
-    .hero{min-height:72vh; padding:70px 20px 60px;}
+    .hero{min-height:calc(100vh - 70px); min-height:calc(100svh - 70px); padding:70px 20px 60px;}
     .section{padding:72px 20px 36px;}
     .section h2{font-size:2rem; margin-bottom:34px;}
     .product-grid{gap:22px;}
