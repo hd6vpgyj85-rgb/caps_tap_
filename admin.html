@@ -486,6 +486,10 @@
     .product-admin-grid{grid-template-columns:repeat(3, 1fr);}
   }
 
+  @media (min-width:960px){
+    .product-admin-grid{grid-template-columns:repeat(4, 1fr);}
+  }
+
   .product-admin-card{
     background:var(--bg-soft);
     border:1px solid var(--border);
@@ -564,6 +568,88 @@
   .icon-action:hover{border-color:var(--gold); color:var(--gold-light);}
 
   .icon-action.danger:hover{border-color:var(--danger); color:var(--danger);}
+
+  .view-head{
+    display:flex;
+    align-items:flex-start;
+    justify-content:space-between;
+    gap:12px;
+    margin-bottom:18px;
+  }
+
+  .view-head .page-heading{margin-bottom:0;}
+
+  .view-head .btn{margin-top:4px; white-space:nowrap;}
+
+  .back-btn{
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+    background:transparent;
+    border:none;
+    color:var(--text-muted);
+    font-size:0.88rem;
+    font-weight:600;
+    padding:4px 0;
+    margin-bottom:14px;
+  }
+
+  .back-btn svg{width:18px; height:18px;}
+
+  .back-btn:hover{color:var(--gold-light);}
+
+  .product-form{
+    max-width:640px;
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    padding:22px 20px;
+  }
+
+  .product-form[hidden], #product-form-view[hidden]{display:none;}
+
+  .product-form .btn.big{margin-top:24px; padding:15px 20px; font-size:0.95rem; text-transform:uppercase; letter-spacing:0.05em;}
+
+  .product-form #product-cancel{margin-top:10px;}
+
+  .product-form .field-row{margin-top:16px;}
+
+  .product-form .checkbox-row{margin-top:16px;}
+
+  .overlay-badges .badge-gold{background:var(--gold-light); color:#15130d;}
+
+  .check-list{display:flex; flex-direction:column; gap:10px; margin-top:4px;}
+
+  .check-item{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    margin:0;
+    color:var(--text);
+    font-size:0.9rem;
+  }
+
+  .check-item input{width:auto;}
+
+  .overlay-badges{
+    position:absolute;
+    top:8px;
+    left:8px;
+    right:8px;
+    display:flex;
+    flex-wrap:wrap;
+    gap:4px;
+  }
+
+  .overlay-badges .badge{margin:0; font-weight:700; text-transform:uppercase; letter-spacing:0.03em;}
+
+  .badge-visible{background:var(--gold); color:#15130d;}
+  .badge-hidden{background:rgba(0,0,0,0.65); color:var(--text-muted);}
+  .badge-soldout{background:var(--danger); color:#fff;}
+
+  .product-admin-stock{display:block; color:var(--text-muted); font-size:0.75rem; margin-top:2px;}
+
+  .product-admin-stock.low{color:var(--gold-light);}
 
   /* LIST (categorías) */
   .list-item{
@@ -774,79 +860,116 @@
     </section>
 
     <section id="tab-productos" class="admin-tab">
-      <p class="page-title">Caps Tap</p>
-      <h1 class="page-heading">Productos</h1>
-      <div class="admin-grid">
-        <div class="panel">
-          <h2 id="product-form-title">Nuevo producto</h2>
-          <form id="product-form">
-            <input type="hidden" id="product-id">
-            <label>Fotos</label>
-            <button type="button" id="photo-picker-trigger" class="photo-picker">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
-              <span>Agregar fotos</span>
-            </button>
-            <input type="file" id="product-image-input" accept="image/*" multiple hidden>
-            <div id="image-list" class="image-list"></div>
-            <p class="field-hint">Puedes elegir varias. La primera es la foto principal.</p>
-
-            <label for="product-name">Nombre</label>
-            <input type="text" id="product-name" required placeholder="Gorra negra bordada">
-
-            <div class="field-row">
-              <div>
-                <label for="product-price">Precio (MXN)</label>
-                <input type="number" id="product-price" step="0.01" min="0" required placeholder="499.00">
-              </div>
-              <div>
-                <label for="product-compare-price" id="product-compare-price-label" style="display:none;">Antes de oferta</label>
-                <input type="number" id="product-compare-price" step="0.01" min="0" placeholder="599.00" style="display:none;">
-              </div>
-            </div>
-            <div class="checkbox-row">
-              <input type="checkbox" id="product-on-sale">
-              <label for="product-on-sale">Producto en oferta</label>
-            </div>
-
-            <label for="product-category">Categoría</label>
-            <select id="product-category" required></select>
-
-            <label for="product-description">Descripción (opcional)</label>
-            <textarea id="product-description" rows="3" placeholder="Detalles del producto"></textarea>
-
-            <div class="checkbox-row">
-              <input type="checkbox" id="product-featured">
-              <label for="product-featured">Mostrar en destacados</label>
-            </div>
-            <div class="checkbox-row">
-              <input type="checkbox" id="product-instock" checked>
-              <label for="product-instock">Disponible</label>
-            </div>
-
-            <div class="form-actions">
-              <button type="submit" class="btn btn-solid btn-block">Guardar producto</button>
-            </div>
-            <div class="form-actions" id="product-cancel-row" style="display:none;">
-              <button type="button" id="product-cancel" class="btn btn-ghost btn-block">Cancelar edición</button>
-            </div>
-            <p id="product-status" class="status-msg"></p>
-          </form>
+      <div id="products-view">
+        <div class="view-head">
+          <div>
+            <p class="page-title">Caps Tap</p>
+            <h1 class="page-heading">Productos</h1>
+          </div>
+          <button type="button" id="new-product-btn" class="btn btn-solid">Nuevo producto</button>
         </div>
 
-        <div class="panel">
-          <h2>Productos existentes</h2>
-          <div class="toolbar">
-            <input type="search" id="product-search" placeholder="Buscar por nombre o categoría...">
-            <select id="filter-category"></select>
-            <div class="filter-pills">
-              <button type="button" class="filter-pill active" data-status="todos">Todos</button>
-              <button type="button" class="filter-pill" data-status="destacados">Destacados</button>
-              <button type="button" class="filter-pill" data-status="oferta">En oferta</button>
-              <button type="button" class="filter-pill" data-status="agotados">Agotados</button>
+        <div class="toolbar">
+          <input type="search" id="product-search" placeholder="Buscar por nombre, marca o categoría...">
+          <select id="filter-category"></select>
+          <div class="filter-pills">
+            <button type="button" class="filter-pill active" data-status="todos">Todos</button>
+            <button type="button" class="filter-pill" data-status="destacados">Destacados</button>
+            <button type="button" class="filter-pill" data-status="oferta">En oferta</button>
+            <button type="button" class="filter-pill" data-status="agotados">Agotados</button>
+            <button type="button" class="filter-pill" data-status="pocas">Pocas unidades</button>
+          </div>
+        </div>
+
+        <div id="products-list" class="product-admin-grid"></div>
+      </div>
+
+      <div id="product-form-view" hidden>
+        <button type="button" id="product-back" class="back-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+          Productos
+        </button>
+        <p class="page-title">Caps Tap</p>
+        <h1 class="page-heading" id="product-form-title">Nuevo producto</h1>
+
+        <form id="product-form" class="product-form">
+          <input type="hidden" id="product-id">
+
+          <button type="button" id="photo-picker-trigger" class="photo-picker">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+            <span>Agregar fotos</span>
+          </button>
+          <input type="file" id="product-image-input" accept="image/*" multiple hidden>
+          <div id="image-list" class="image-list"></div>
+          <p class="field-hint">Puedes elegir varias. La primera es la foto principal.</p>
+
+          <label for="product-name">Nombre *</label>
+          <input type="text" id="product-name" required placeholder="Gorra negra bordada">
+
+          <div class="field-row">
+            <div>
+              <label for="product-price">Precio *</label>
+              <input type="number" id="product-price" step="0.01" min="0" required inputmode="decimal">
+            </div>
+            <div>
+              <label for="product-compare-price">Precio antes (oferta)</label>
+              <input type="number" id="product-compare-price" step="0.01" min="0" inputmode="decimal">
             </div>
           </div>
-          <div id="products-list" class="product-admin-grid"></div>
-        </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="product-on-sale">
+            <label for="product-on-sale">Producto en oferta</label>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label for="product-category">Categoría *</label>
+              <select id="product-category" required></select>
+            </div>
+            <div>
+              <label>Nivel (elige uno o más)</label>
+              <div class="check-list">
+                <label class="check-item"><input type="checkbox" name="product-level" value="Principiante"> Principiante</label>
+                <label class="check-item"><input type="checkbox" name="product-level" value="Intermedio"> Intermedio</label>
+                <label class="check-item"><input type="checkbox" name="product-level" value="Avanzado"> Avanzado</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div>
+              <label for="product-brand">Marca *</label>
+              <input type="text" id="product-brand" required placeholder="Caps Tap">
+            </div>
+            <div>
+              <label for="product-stock">Existencias *</label>
+              <input type="number" id="product-stock" min="0" step="1" required inputmode="numeric" placeholder="0">
+            </div>
+          </div>
+
+          <label for="product-supplier">Proveedor (opcional)</label>
+          <input type="text" id="product-supplier">
+
+          <label for="product-sizes">Tallas (separadas por coma, opcional)</label>
+          <input type="text" id="product-sizes" placeholder="S, M, L, XL">
+
+          <label for="product-description">Descripción (opcional)</label>
+          <textarea id="product-description" rows="4"></textarea>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="product-featured">
+            <label for="product-featured">Mostrar en destacados (página principal)</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="product-instock" checked>
+            <label for="product-instock">Visible en la tienda</label>
+          </div>
+
+          <button type="submit" id="product-submit" class="btn btn-solid btn-block big">Crear producto</button>
+          <button type="button" id="product-cancel" class="btn btn-ghost btn-block">Cancelar</button>
+          <p id="product-status" class="status-msg"></p>
+        </form>
       </div>
     </section>
 

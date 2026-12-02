@@ -496,11 +496,115 @@
     z-index:2;
   }
 
-  #modal-img{
+  .modal-track{
+    display:flex;
+    width:100%;
+    height:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    overscroll-behavior-x:contain;
+    touch-action:pan-x;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+
+  .modal-track::-webkit-scrollbar{display:none;}
+
+  .modal-slide{
+    flex:0 0 100%;
     width:100%;
     height:100%;
     object-fit:cover;
-    display:block;
+    scroll-snap-align:center;
+    scroll-snap-stop:always;
+    user-select:none;
+    -webkit-user-drag:none;
+  }
+
+  .modal-arrow{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.55);
+    color:#fff;
+    backdrop-filter:blur(4px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2;
+    transition:opacity .2s ease, background .2s ease;
+  }
+
+  .modal-arrow svg{width:20px; height:20px;}
+
+  .modal-arrow.prev{left:10px;}
+
+  .modal-arrow.next{right:10px;}
+
+  .modal-arrow:hover{background:rgba(0,0,0,0.75);}
+
+  .modal-arrow:disabled{opacity:.25; cursor:default;}
+
+  .modal-arrow[hidden]{display:none;}
+
+  .modal-count{
+    position:absolute;
+    bottom:12px;
+    right:12px;
+    background:rgba(0,0,0,0.6);
+    color:#fff;
+    font-size:0.72rem;
+    font-weight:600;
+    padding:4px 10px;
+    border-radius:999px;
+    z-index:2;
+  }
+
+  .modal-count[hidden]{display:none;}
+
+  .modal-sizes{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    gap:8px;
+    margin-bottom:14px;
+  }
+
+  .modal-sizes[hidden]{display:none;}
+
+  .modal-sizes-label{color:var(--text-muted); font-size:0.82rem; margin-right:2px;}
+
+  .size-chip{
+    min-width:36px;
+    text-align:center;
+    padding:6px 12px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:0.82rem;
+    font-weight:600;
+  }
+
+  .modal-note{
+    color:var(--gold-light);
+    font-size:0.85rem;
+    margin-bottom:16px;
+  }
+
+  .badge-soldout{
+    position:absolute;
+    top:8px;
+    right:8px;
+    background:#3a3a3a;
+    color:#fff;
+    font-size:0.62rem;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
   }
 
   .modal-thumbs{
@@ -976,13 +1080,20 @@
   <div class="modal-backdrop"></div>
   <div class="modal-card">
     <button class="modal-close" aria-label="Cerrar">&times;</button>
-    <div id="modal-media" class="modal-media"><img id="modal-img" src="" alt=""></div>
+    <div id="modal-media" class="modal-media">
+      <div id="modal-track" class="modal-track"></div>
+      <button type="button" id="modal-prev" class="modal-arrow prev" aria-label="Foto anterior" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <button type="button" id="modal-next" class="modal-arrow next" aria-label="Foto siguiente" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+      <span id="modal-count" class="modal-count" hidden></span>
+    </div>
     <div id="modal-thumbs" class="modal-thumbs" hidden></div>
     <div class="modal-body">
       <span id="modal-category" class="modal-category"></span>
       <h3 id="modal-name"></h3>
       <p id="modal-price"></p>
       <p id="modal-desc"></p>
+      <div id="modal-sizes" class="modal-sizes" hidden></div>
+      <p id="modal-note" class="modal-note" hidden></p>
       <div class="modal-actions">
         <button id="modal-add-cart" class="btn-add-cart" type="button">Agregar al carrito</button>
         <a id="modal-whatsapp-btn" class="btn-whatsapp-big btn-block" href="#" target="_blank" rel="noopener">

@@ -21,6 +21,7 @@ async function init() {
   setupProductForm();
   setupImagePicker();
   setupProductToolbar();
+  setupProductViews();
   setupDelights();
 
   if (DEMO_MODE) {
@@ -80,7 +81,7 @@ function setupDelights() {
 
   document.getElementById('quick-add-product').addEventListener('click', () => {
     document.querySelector('.nav-btn[data-tab="productos"]').click();
-    setTimeout(() => document.getElementById('product-name').focus(), 150);
+    openNewProduct();
   });
 }
 
@@ -125,6 +126,7 @@ function setupNav() {
       document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      if (btn.dataset.tab === 'productos' && !document.getElementById('product-form-view').hidden) closeProductForm();
       window.scrollTo({ top: 0 });
     });
   });
@@ -327,17 +329,16 @@ function setupImagePicker() {
     e.target.value = '';
   });
 
-  document.getElementById('product-on-sale').addEventListener('change', (e) => {
-    const label = document.getElementById('product-compare-price-label');
-    const input = document.getElementById('product-compare-price');
-    if (e.target.checked) {
-      label.style.display = 'block';
-      input.style.display = 'block';
-    } else {
-      label.style.display = 'none';
-      input.style.display = 'none';
-      input.value = '';
-    }
+  const onSale = document.getElementById('product-on-sale');
+  const compare = document.getElementById('product-compare-price');
+
+  compare.addEventListener('input', () => {
+    if (compare.value) onSale.checked = true;
+  });
+
+  onSale.addEventListener('change', () => {
+    if (!onSale.checked) compare.value = '';
+    else if (!compare.value) compare.focus();
   });
 }
 
@@ -385,7 +386,21 @@ async function uploadPendingImages(onProgress) {
   return urls;
 }
 
-/* ---------- PRODUCTS ---------- */
+function friendlyDbError(error) {
+  const msg = error && error.message ? error.message : 'Error desconocido';
+
+  if (error && (error.code === '42501' || /permission denied/i.test(msg))) {
+    return 'Supabase no te deja guardar: falta ejecutar supabase/fix_permissions.sql en el SQL Editor.';
+  }
+
+  if (/column|schema cache/i.test(msg)) {
+    return 'Faltan columnas en la base de datos: ejecuta supabase/add_product_details.sql (y add_multiple_images.sql si no lo hiciste) en el SQL Editor de Supabase.';
+  }
+
+  return msg;
+}
+
+/* ---------- PRODUCTS: LISTA ---------- */
 
 function setupProductToolbar() {
   document.getElementById('filter-category').addEventListener('change', () => loadProducts());
@@ -404,16 +419,21 @@ function setupProductToolbar() {
   });
 }
 
+function hasStockData(p) {
+  return p.stock !== null && p.stock !== undefined;
+}
+
 function applyProductFilters(products) {
   const term = document.getElementById('product-search').value.trim().toLowerCase();
 
   return products.filter((p) => {
     if (productStatusFilter === 'destacados' && !p.featured) return false;
     if (productStatusFilter === 'oferta' && !hasSalePrice(p)) return false;
-    if (productStatusFilter === 'agotados' && p.in_stock) return false;
+    if (productStatusFilter === 'agotados' && !isSoldOut(p)) return false;
+    if (productStatusFilter === 'pocas' && !(hasStockData(p) && p.stock > 0 && p.stock <= 5)) return false;
 
     if (term) {
-      const haystack = `${p.name} ${categoryNameById(p.category_id)}`.toLowerCase();
+      const haystack = `${p.name} ${p.brand || ''} ${categoryNameById(p.category_id)}`.toLowerCase();
       if (!haystack.includes(term)) return false;
     }
 
@@ -433,6 +453,7 @@ async function loadProducts() {
     const { data: rows, error } = await query;
     if (error) {
       console.error(error);
+      document.getElementById('products-list').innerHTML = `<p class="empty-note">No pude cargar los productos: ${friendlyDbError(error)}</p>`;
       return;
     }
     data = rows || [];
@@ -453,7 +474,9 @@ function renderProductsList(products) {
   list.innerHTML = '';
 
   if (products.length === 0) {
-    list.innerHTML = '<p class="empty-note">Aquí aparecerán tus productos. Sube el primero con "Agregar fotos".</p>';
+    list.innerHTML = allProductsLoaded.length === 0
+      ? '<p class="empty-note">Aquí aparecerán tus productos. Toca "Nuevo producto" para subir el primero.</p>'
+      : '<p class="empty-note">No hay productos que coincidan con tu búsqueda.</p>';
     return;
   }
 
@@ -461,17 +484,24 @@ function renderProductsList(products) {
     const fullIndex = allProductsLoaded.findIndex((x) => x.id === p.id);
     const sale = hasSalePrice(p);
     const cover = getProductImages(p)[0] || '';
+    const stockText = hasStockData(p) ? `Existencias: ${p.stock}` : 'Existencias: sin dato';
+    const lowStock = hasStockData(p) && p.stock > 0 && p.stock <= 5;
 
     const card = document.createElement('div');
     card.className = 'product-admin-card';
     card.innerHTML = `
-      <div class="product-admin-img" style="background-image:url('${cover}')"></div>
+      <div class="product-admin-img" style="background-image:url('${cover}')">
+        <div class="overlay-badges">
+          <span class="badge ${p.in_stock ? 'badge-visible' : 'badge-hidden'}">${p.in_stock ? 'Visible' : 'Oculto'}</span>
+          ${isSoldOut(p) ? '<span class="badge badge-soldout">Agotado</span>' : ''}
+          ${sale ? '<span class="badge badge-gold">Oferta</span>' : ''}
+        </div>
+      </div>
       <div class="product-admin-body">
-        <span class="badge ${p.in_stock ? 'badge-gold' : 'badge-muted'}">${p.in_stock ? 'Visible' : 'Agotado'}</span>
-        ${sale ? '<span class="badge badge-gold">Oferta</span>' : ''}
         <strong>${p.name}</strong>
         <span class="product-admin-price">${sale ? `<s>${formatMoney(p.compare_at_price)}</s>` : ''}${formatMoney(p.price)}</span>
-        <span class="product-admin-cat">${categoryNameById(p.category_id)}</span>
+        <span class="product-admin-cat">${[p.brand, categoryNameById(p.category_id)].filter(Boolean).join(' · ')}</span>
+        <span class="product-admin-stock${lowStock ? ' low' : ''}">${stockText}</span>
         <div class="product-admin-actions">
           <button class="reorder-btn move-up" type="button" ${fullIndex === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
           <button class="reorder-btn move-down" type="button" ${fullIndex === allProductsLoaded.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button>
@@ -484,6 +514,7 @@ function renderProductsList(products) {
         </div>
       </div>
     `;
+    card.querySelector('.product-admin-img').addEventListener('click', () => editProduct(p));
     card.querySelector('.edit-prod').addEventListener('click', () => editProduct(p));
     card.querySelector('.del-prod').addEventListener('click', () => deleteProduct(p));
     card.querySelector('.move-up').addEventListener('click', () => moveProduct(fullIndex, -1));
@@ -514,11 +545,39 @@ async function moveProduct(index, direction) {
   await loadProducts();
 }
 
+/* ---------- PRODUCTS: VISTAS (lista / formulario) ---------- */
+
+function setupProductViews() {
+  document.getElementById('new-product-btn').addEventListener('click', openNewProduct);
+  document.getElementById('product-back').addEventListener('click', closeProductForm);
+  document.getElementById('product-cancel').addEventListener('click', closeProductForm);
+}
+
+function showProductForm() {
+  document.getElementById('products-view').hidden = true;
+  document.getElementById('product-form-view').hidden = false;
+  window.scrollTo({ top: 0 });
+}
+
+function closeProductForm() {
+  resetProductForm();
+  document.getElementById('product-form-view').hidden = true;
+  document.getElementById('products-view').hidden = false;
+  window.scrollTo({ top: 0 });
+}
+
+function openNewProduct() {
+  resetProductForm();
+  showProductForm();
+}
+
+/* ---------- PRODUCTS: FORMULARIO ---------- */
+
 function setupProductForm() {
   document.getElementById('product-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const statusEl = document.getElementById('product-status');
-    const submitBtn = e.target.querySelector('button[type="submit"]');
+    const submitBtn = document.getElementById('product-submit');
 
     const name = document.getElementById('product-name').value.trim();
     const description = document.getElementById('product-description').value.trim();
@@ -529,6 +588,14 @@ function setupProductForm() {
     const category_id = document.getElementById('product-category').value || null;
     const featured = document.getElementById('product-featured').checked;
     const in_stock = document.getElementById('product-instock').checked;
+    const brand = document.getElementById('product-brand').value.trim();
+    const supplier = document.getElementById('product-supplier').value.trim() || null;
+    const stock = Math.max(0, Math.floor(Number(document.getElementById('product-stock').value) || 0));
+    const sizes = document.getElementById('product-sizes').value
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const levels = Array.from(document.querySelectorAll('input[name="product-level"]:checked')).map((el) => el.value);
 
     submitBtn.disabled = true;
     statusEl.style.color = '';
@@ -547,7 +614,10 @@ function setupProductForm() {
     }
 
     const images = [...currentProductImages, ...uploadedUrls];
-    const payload = { name, description, price, compare_at_price, category_id, featured, in_stock, images };
+    const payload = {
+      name, description, price, compare_at_price, category_id, featured, in_stock,
+      images, brand, supplier, stock, sizes, levels,
+    };
 
     if (DEMO_MODE) {
       if (editingProductId) {
@@ -558,8 +628,8 @@ function setupProductForm() {
       }
 
       submitBtn.disabled = false;
-      showStatus(statusEl, 'Producto guardado (modo demo, no se guarda en Supabase).', false);
-      resetProductForm();
+      showToast('Producto guardado (modo demo, no se guarda en Supabase).');
+      closeProductForm();
       await loadProducts();
       return;
     }
@@ -574,42 +644,49 @@ function setupProductForm() {
     submitBtn.disabled = false;
 
     if (error) {
-      showStatus(statusEl, 'Error al guardar: ' + error.message, true);
+      showStatus(statusEl, friendlyDbError(error), true);
       return;
     }
 
-    showStatus(statusEl, 'Producto guardado. Ya está en tu tienda.', false);
-    resetProductForm();
+    showToast('Producto guardado. Ya está en tu tienda.');
+    closeProductForm();
     await loadProducts();
   });
-
-  document.getElementById('product-cancel').addEventListener('click', resetProductForm);
 }
 
 function editProduct(product) {
+  document.querySelector('.nav-btn[data-tab="productos"]').click();
+  resetProductForm();
   editingProductId = product.id;
+
   document.getElementById('product-id').value = product.id;
   document.getElementById('product-name').value = product.name;
   document.getElementById('product-description').value = product.description || '';
   document.getElementById('product-price').value = product.price;
   document.getElementById('product-category').value = product.category_id || '';
-  document.getElementById('product-featured').checked = product.featured;
-  document.getElementById('product-instock').checked = product.in_stock;
+  document.getElementById('product-featured').checked = !!product.featured;
+  document.getElementById('product-instock').checked = !!product.in_stock;
+  document.getElementById('product-brand').value = product.brand || '';
+  document.getElementById('product-supplier').value = product.supplier || '';
+  document.getElementById('product-stock').value = hasStockData(product) ? product.stock : '';
+  document.getElementById('product-sizes').value = Array.isArray(product.sizes) ? product.sizes.join(', ') : '';
+
+  const levels = Array.isArray(product.levels) ? product.levels : [];
+  document.querySelectorAll('input[name="product-level"]').forEach((el) => {
+    el.checked = levels.includes(el.value);
+  });
 
   const onSale = hasSalePrice(product);
   document.getElementById('product-on-sale').checked = onSale;
-  document.getElementById('product-compare-price').value = product.compare_at_price || '';
-  document.getElementById('product-compare-price-label').style.display = onSale ? 'block' : 'none';
-  document.getElementById('product-compare-price').style.display = onSale ? 'block' : 'none';
+  document.getElementById('product-compare-price').value = onSale ? product.compare_at_price : '';
 
   currentProductImages = getProductImages(product).slice();
-  pendingImageFiles = [];
   renderImageList();
 
   document.getElementById('product-form-title').textContent = 'Editar producto';
-  document.getElementById('product-cancel-row').style.display = 'flex';
-  document.querySelector('.nav-btn[data-tab="productos"]').click();
-  document.querySelector('#tab-productos .panel').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('product-submit').textContent = 'Guardar cambios';
+
+  showProductForm();
 }
 
 function resetProductForm() {
@@ -617,13 +694,13 @@ function resetProductForm() {
   document.getElementById('product-form').reset();
   document.getElementById('product-id').value = '';
   document.getElementById('product-instock').checked = true;
-  document.getElementById('product-compare-price-label').style.display = 'none';
-  document.getElementById('product-compare-price').style.display = 'none';
+  document.getElementById('product-status').style.display = 'none';
   currentProductImages = [];
   pendingImageFiles = [];
   renderImageList();
   document.getElementById('product-form-title').textContent = 'Nuevo producto';
-  document.getElementById('product-cancel-row').style.display = 'none';
+  document.getElementById('product-submit').textContent = 'Crear producto';
+  document.getElementById('product-submit').disabled = false;
 }
 
 async function deleteProduct(product) {
@@ -638,7 +715,7 @@ async function deleteProduct(product) {
 
   const { error } = await supabaseClient.from('products').delete().eq('id', product.id);
   if (error) {
-    alert('Error al eliminar: ' + error.message);
+    alert('Error al eliminar: ' + friendlyDbError(error));
     return;
   }
   showToast('Producto eliminado');
