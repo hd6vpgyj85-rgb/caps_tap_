@@ -7,4 +7,4 @@ const CONTACT_EMAIL = "capstap02@gmail.com";
 // Mientras no conectes Supabase (o para mostrarle el panel a tu cliente),
 // deja esto en true: el admin abre directo, sin pedir contraseña.
 // Cuando ya tengas Supabase conectado y tu usuario admin creado, pon false.
-const DEMO_MODE = true;
+const DEMO_MODE = false;
