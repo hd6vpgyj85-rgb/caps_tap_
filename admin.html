@@ -9,10 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
-    --bg: #0a0a0c;
-    --bg-soft: #121214;
-    --card: #19191c;
-    --border: #2b2b2f;
+    --bg: #141414;
+    --bg-soft: #1a1a1a;
+    --card: #1e1e1e;
+    --border: #2d2d2d;
     --gold: #c9a876;
     --gold-light: #e8d3a3;
     --text: #f3f1ec;
@@ -24,12 +24,20 @@
 
   *{box-sizing:border-box; margin:0; padding:0;}
 
+  html{scrollbar-width:none; -ms-overflow-style:none;}
+
+  html::-webkit-scrollbar{display:none;}
+
   body{
     background:var(--bg);
     color:var(--text);
     font-family:'Inter', sans-serif;
     min-height:100vh;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
   }
+
+  body::-webkit-scrollbar{display:none;}
 
   h1, h2{font-family:'Playfair Display', serif;}
 
@@ -281,6 +289,15 @@
     flex-shrink:0;
   }
 
+  .list-thumb.icon-thumb{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--gold-light);
+  }
+
+  .list-thumb.icon-thumb svg{width:22px; height:22px;}
+
   .list-info{flex:1; min-width:0;}
 
   .list-info strong{display:block; font-size:0.92rem;}
@@ -361,8 +378,15 @@
           <input type="text" id="category-name" required placeholder="Gorras">
           <div class="field-row">
             <div>
-              <label for="category-icon">Ícono (emoji)</label>
-              <input type="text" id="category-icon" placeholder="🧢">
+              <label for="category-icon">Ícono</label>
+              <select id="category-icon">
+                <option value="cap">Gorra</option>
+                <option value="shirt">Playera</option>
+                <option value="hoodie">Hoodie</option>
+                <option value="sandal">Crocs / Sandalia</option>
+                <option value="bag">Bolsa</option>
+                <option value="tag">General</option>
+              </select>
             </div>
             <div>
               <label for="category-order">Orden</label>
@@ -437,6 +461,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-client.js"></script>
+<script src="js/icons.js"></script>
 <script src="js/admin.js"></script>
 </body>
 </html>

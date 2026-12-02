@@ -52,7 +52,7 @@ function renderCategories(categories) {
     btn.className = 'category-card';
     btn.dataset.id = cat.id;
     btn.innerHTML = `
-      <span class="cat-icon">${cat.icon || '🏷️'}</span>
+      <span class="cat-icon">${getIconSvg(cat.icon)}</span>
       <span class="cat-label">${cat.name}</span>
     `;
     btn.addEventListener('click', () => selectCategory(cat, btn));

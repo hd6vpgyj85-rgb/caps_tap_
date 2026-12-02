@@ -120,7 +120,7 @@ function renderCategoriesList(categories) {
     const item = document.createElement('div');
     item.className = 'list-item';
     item.innerHTML = `
-      <div class="list-thumb" style="display:flex;align-items:center;justify-content:center;font-size:1.4rem;">${cat.icon || '🏷️'}</div>
+      <div class="list-thumb icon-thumb">${getIconSvg(cat.icon)}</div>
       <div class="list-info">
         <strong>${cat.name}</strong>
         <span>orden: ${cat.sort_order}</span>

@@ -56,8 +56,8 @@ create policy "Admin borra imagenes" on storage.objects for delete
   using (bucket_id = 'products' and auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
 
 insert into categories (name, slug, icon, sort_order) values
-  ('Gorras', 'gorras', '🧢', 1),
-  ('Playeras', 'playeras', '👕', 2),
-  ('Hoodies', 'hoodies', '🧥', 3),
-  ('Crocs', 'crocs', '🩴', 4)
+  ('Gorras', 'gorras', 'cap', 1),
+  ('Playeras', 'playeras', 'shirt', 2),
+  ('Hoodies', 'hoodies', 'hoodie', 3),
+  ('Crocs', 'crocs', 'sandal', 4)
 on conflict (slug) do nothing;
