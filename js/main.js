@@ -2,7 +2,6 @@ let usingSampleCategories = false;
 let currentCategories = [];
 
 const FEATURED_LIMIT = 10;
-const PREVIEW_COUNT = 4;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -76,14 +75,15 @@ async function loadShowcase() {
     products = (!error && data) ? data : [];
   }
 
-  renderQuickCategories(products);
   renderFeatured(products);
-  renderCategoryTiles(products);
+  renderQuickCategories(products);
 }
 
 function renderQuickCategories(products) {
   const grid = document.getElementById('quick-grid');
   if (!grid) return;
+
+  const openId = grid.querySelector('.quick-item.open')?.dataset.cat || null;
   grid.innerHTML = '';
 
   const known = Array.isArray(products);
@@ -92,12 +92,18 @@ function renderQuickCategories(products) {
   currentCategories.forEach((cat) => {
     const items = list.filter((p) => p.category_id === cat.id);
     const featured = items.filter((p) => p.featured);
+    const preview = (featured.length ? featured : items).slice(0, FEATURED_LIMIT);
     const withImage = featured.concat(items).find((p) => getProductImages(p).length > 0);
     const cover = withImage ? getProductImages(withImage)[0] : '';
 
-    const card = document.createElement('a');
+    const item = document.createElement('div');
+    item.className = 'quick-item';
+    item.dataset.cat = cat.id;
+
+    const card = document.createElement('button');
+    card.type = 'button';
     card.className = 'quick-card';
-    card.href = categoryUrl(cat);
+    card.setAttribute('aria-expanded', 'false');
 
     const bg = document.createElement('span');
     bg.className = 'quick-card-bg';
@@ -108,9 +114,52 @@ function renderQuickCategories(products) {
 
     const meta = document.createElement('span');
     meta.className = 'quick-card-meta';
-    meta.textContent = !known ? '\u00a0' : items.length === 0 ? 'Muy pronto' : `${items.length} ${items.length === 1 ? 'producto' : 'productos'} · Ver todo`;
+    meta.textContent = !known ? '\u00a0' : items.length === 0 ? 'Muy pronto' : `${items.length} ${items.length === 1 ? 'producto' : 'productos'}`;
 
-    card.append(bg, name, meta);
+    const chevron = document.createElement('span');
+    chevron.className = 'quick-chevron';
+    chevron.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+
+    card.append(bg, name, meta, chevron);
+
+    const panel = document.createElement('div');
+    panel.className = 'quick-panel';
+    const inner = document.createElement('div');
+    inner.className = 'quick-panel-inner';
+    const body = document.createElement('div');
+    body.className = 'quick-panel-body';
+
+    if (!known) {
+      body.innerHTML = '<p class="quick-empty">Cargando...</p>';
+    } else if (preview.length === 0) {
+      const ask = whatsappUrl(`Hola Caps Tap, ¿cuándo tendrán ${cat.name.toLowerCase()}? Me gustaría que me avisen.`);
+      body.innerHTML = `<p class="quick-empty">Muy pronto tendremos ${cat.name.toLowerCase()} aquí. <a href="${ask}" target="_blank" rel="noopener">Avísame cuando lleguen</a></p>`;
+    } else {
+      const title = document.createElement('p');
+      title.className = 'quick-panel-title';
+      title.textContent = featured.length ? `Destacados de ${cat.name}` : `Lo nuevo en ${cat.name}`;
+
+      const track = document.createElement('div');
+      track.className = 'featured-track';
+      preview.forEach((p) => {
+        const productCard = buildProductCard(p, cat.name);
+        productCard.classList.add('in');
+        track.appendChild(productCard);
+      });
+
+      const more = document.createElement('a');
+      more.className = 'cat-block-btn';
+      more.href = categoryUrl(cat);
+      more.textContent = `Ver todo ${cat.name}`;
+
+      body.append(title, track, more);
+    }
+
+    inner.appendChild(body);
+    panel.appendChild(inner);
+    item.append(card, panel);
+
+    card.addEventListener('click', () => toggleQuickItem(item));
 
     if (cover) {
       const probe = new Image();
@@ -121,9 +170,41 @@ function renderQuickCategories(products) {
       probe.src = cover;
     }
 
-    observeReveal(card);
-    grid.appendChild(card);
+    panel.inert = openId !== cat.id;
+    if (openId === cat.id) {
+      item.classList.add('open');
+      card.setAttribute('aria-expanded', 'true');
+    }
+
+    observeReveal(item);
+    grid.appendChild(item);
   });
+}
+
+function toggleQuickItem(item) {
+  const grid = document.getElementById('quick-grid');
+  const willOpen = !item.classList.contains('open');
+
+  grid.querySelectorAll('.quick-item.open').forEach((other) => {
+    other.classList.remove('open');
+    other.querySelector('.quick-card').setAttribute('aria-expanded', 'false');
+    other.querySelector('.quick-panel').inert = true;
+  });
+
+  if (!willOpen) return;
+
+  item.classList.add('open');
+  item.querySelector('.quick-card').setAttribute('aria-expanded', 'true');
+  item.querySelector('.quick-panel').inert = false;
+  const track = item.querySelector('.featured-track');
+  if (track) track.scrollLeft = 0;
+
+  setTimeout(() => {
+    const rect = item.getBoundingClientRect();
+    if (rect.top < 70 || rect.top > window.innerHeight * 0.45) {
+      window.scrollBy({ top: rect.top - 84, behavior: 'smooth' });
+    }
+  }, 120);
 }
 
 function renderFeatured(products) {
@@ -179,79 +260,4 @@ function updateFeaturedControls() {
 
   prev.disabled = track.scrollLeft <= 4;
   next.disabled = max <= 4 || track.scrollLeft >= max - 4;
-}
-
-function buildExampleProducts(cat) {
-  const prices = [299, 349, 399, 449];
-  return prices.map((price, i) => ({
-    id: `example-${cat.id}-${i}`,
-    name: `${cat.name} de ejemplo ${i + 1}`,
-    description: 'Producto de ejemplo. Muy pronto tendremos aquí los modelos reales de esta categoría.',
-    price,
-    compare_at_price: null,
-    stock: null,
-    brand: 'Caps Tap',
-    sizes: [],
-    images: [],
-    category_id: cat.id,
-    featured: false,
-    in_stock: true,
-    sort_order: i,
-    sample: true,
-  }));
-}
-
-function renderCategoryTiles(products) {
-  const grid = document.getElementById('category-grid');
-  grid.innerHTML = '';
-
-  const entries = currentCategories
-    .map((cat, index) => {
-      const items = products.filter((p) => p.category_id === cat.id);
-      const featured = items.filter((p) => p.featured);
-      const rest = items.filter((p) => !p.featured);
-      return {
-        cat,
-        index,
-        total: items.length,
-        featuredCount: featured.length,
-        preview: items.length ? featured.concat(rest).slice(0, PREVIEW_COUNT) : buildExampleProducts(cat),
-      };
-    });
-
-  if (entries.length === 0) {
-    grid.innerHTML = '<p class="cat-empty">Estamos preparando la tienda. Vuelve muy pronto.</p>';
-    return;
-  }
-
-  entries.sort((a, b) => ((b.total > 0) - (a.total > 0)) || (b.featuredCount - a.featuredCount) || (a.index - b.index));
-
-  entries.forEach(({ cat, total, preview }) => {
-    const block = document.createElement('div');
-    block.className = 'cat-block';
-
-    const head = document.createElement('a');
-    head.className = 'cat-block-head';
-    head.href = categoryUrl(cat);
-
-    const title = document.createElement('h3');
-    title.textContent = cat.name;
-
-    const count = document.createElement('span');
-    count.textContent = total === 0 ? 'Muy pronto' : `${total} ${total === 1 ? 'producto' : 'productos'}`;
-
-    head.append(title, count);
-
-    const row = document.createElement('div');
-    row.className = 'cat-preview-grid';
-    preview.forEach((p) => row.appendChild(buildProductCard(p, cat.name)));
-
-    const more = document.createElement('a');
-    more.className = 'cat-block-btn';
-    more.href = categoryUrl(cat);
-    more.textContent = `Ver todo ${cat.name}`;
-
-    block.append(head, row, more);
-    grid.appendChild(block);
-  });
 }

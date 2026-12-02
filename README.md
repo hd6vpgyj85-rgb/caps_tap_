@@ -4,13 +4,13 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 
 ## Estructura
 
-- `index.html` — página principal (hero, carrusel de destacados, categorías con vistazo de 4 productos, carrito, contacto)
+- `index.html` — página principal (hero, carrusel de destacados, botones de categoría que despliegan sus destacados, carrito, contacto)
 - `categoria.html` — una página por categoría (se abre como `categoria.html?c=gorras`; usa el nombre de la categoría de Supabase, no hay que crear archivos nuevos)
 - `tienda.html` — catálogo completo con buscador por nombre (todos los productos, sin filtrar por categoría)
 - `admin.html` — panel privado para administrar categorías y productos
 - `js/config.js` — credenciales y configuración (edítalo con tus datos)
 - `js/shared.js` — lógica compartida entre `index.html` y `tienda.html` (carrito, modal de producto, menú, WhatsApp flotante)
-- `js/main.js` — lógica propia de la página principal (carrusel de destacados y categorías)
+- `js/main.js` — lógica propia de la página principal (carrusel de destacados y botones de categoría desplegables)
 - Enlaces por producto: `tienda.html?p=<id>` abre el producto directo; el botón "Compartir enlace" del producto lo copia o abre el menú de compartir.
 - Detalles: franja animada bajo la portada, divisores entre secciones, selección de talla (va al carrito y al mensaje de WhatsApp), "Ahorras $X" en ofertas, insignia "Nuevo" (14 días) y aviso de "Últimas piezas".
 - `js/categoria.js` — lógica de la página de categoría

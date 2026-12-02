@@ -383,9 +383,10 @@
     letter-spacing:0.06em;
   }
 
-  .quick-card:hover{border-color:var(--gold);}
-
-  .quick-card:hover .quick-card-bg{transform:scale(1.07);}
+  @media (hover:hover){
+    .quick-card:hover{border-color:var(--gold);}
+    .quick-card:hover .quick-card-bg{transform:scale(1.07);}
+  }
 
   .quick-card:active{transform:scale(.98);}
 
@@ -1606,6 +1607,92 @@
   @media (prefers-reduced-motion: reduce){
     .btn-add-cart.added, .btn-add-cart .added-check, .cart-wiggle, .wa-boing{animation:none;}
   }
+
+  .quick-grid{max-width:760px; margin:0 auto;}
+
+  .quick-item{display:flex; flex-direction:column;}
+
+  button.quick-card{width:100%; font:inherit; color:inherit; cursor:pointer;}
+
+  .quick-chevron{
+    position:relative;
+    z-index:1;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    width:30px;
+    height:30px;
+    margin-top:10px;
+    border-radius:50%;
+    border:1px solid rgba(232,211,163,0.45);
+    color:var(--gold-light);
+    background:rgba(10,10,10,0.35);
+    transition:transform .35s cubic-bezier(.3,1.4,.5,1), background .2s;
+  }
+
+  .quick-chevron svg{width:15px; height:15px;}
+
+  .quick-item.open .quick-card{border-color:var(--gold);}
+
+  .quick-item.open .quick-chevron{transform:rotate(180deg); background:var(--gold); color:#15130d;}
+
+  .quick-panel{
+    display:grid;
+    grid-template-rows:0fr;
+    transition:grid-template-rows .45s cubic-bezier(.2,.7,.2,1);
+  }
+
+  .quick-item.open .quick-panel{grid-template-rows:1fr;}
+
+  .quick-panel-inner{
+    overflow:hidden;
+    min-height:0;
+  }
+
+  .quick-panel-body{
+    padding:16px 0 6px;
+    opacity:0;
+    transform:translateY(-8px);
+    transition:opacity .3s ease, transform .35s ease;
+  }
+
+  .quick-item.open .quick-panel-body{opacity:1; transform:none; transition-delay:.12s;}
+
+  .quick-panel-title{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.78rem;
+    font-weight:600;
+    letter-spacing:0.16em;
+    text-transform:uppercase;
+    margin-bottom:12px;
+  }
+
+  .quick-panel .featured-track .product-card{flex:0 0 calc((100% - 14px) / 2 - 16px);}
+
+  .quick-panel .cat-block-btn{margin-top:16px;}
+
+  .quick-empty{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.9rem;
+    padding:6px 10px 4px;
+  }
+
+  .quick-empty a{color:var(--gold-light); border-bottom:1px solid var(--gold); font-weight:600;}
+
+  @media (min-width:760px){
+    .quick-grid{grid-template-columns:1fr;}
+    .quick-panel .featured-track .product-card{flex-basis:calc((100% - 28px) / 3 - 6px);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .quick-panel, .quick-panel-body, .quick-chevron{transition:none;}
+  }
+
+  .featured-track > :first-child{margin-left:auto;}
+
+  .featured-track > :last-child{margin-right:auto;}
 </style>
 </head>
 <body>
@@ -1654,14 +1741,6 @@
   </div>
 </div>
 
-<section id="accesos" class="section quick-section">
-  <p class="eyebrow" data-reveal>Elige tu estilo</p>
-  <h2 data-reveal>Compra por categoría</h2>
-  <div id="quick-grid" class="quick-grid"></div>
-</section>
-
-<div class="divider" aria-hidden="true"><span></span></div>
-
 <section id="destacados" class="section featured-section" hidden>
   <p class="eyebrow" data-reveal>Lo más destacado</p>
   <h2 data-reveal>Destacados</h2>
@@ -1676,10 +1755,10 @@
 
 <div class="divider" id="featured-divider" aria-hidden="true" hidden><span></span></div>
 
-<section id="categorias" class="section">
-  <p class="eyebrow" data-reveal>Explora</p>
-  <h2 data-reveal>Categorías</h2>
-  <div id="category-grid" class="category-showcase"></div>
+<section id="accesos" class="section quick-section">
+  <p class="eyebrow" data-reveal>Elige tu estilo</p>
+  <h2 data-reveal>Compra por categoría</h2>
+  <div id="quick-grid" class="quick-grid"></div>
 </section>
 
 <div class="divider" aria-hidden="true"><span></span></div>
