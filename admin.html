@@ -41,6 +41,8 @@
 
   h1, h2{font-family:'Playfair Display', serif;}
 
+  a{color:inherit;}
+
   button{font-family:inherit; cursor:pointer;}
 
   input, textarea, select{
@@ -98,6 +100,8 @@
 
   .btn:hover{background:var(--gold); color:#15130d;}
 
+  .btn-solid{background:var(--gold); color:#15130d;}
+
   .btn-ghost{
     border-color:var(--border);
     color:var(--text-muted);
@@ -118,6 +122,25 @@
     padding:6px 14px;
     font-size:0.8rem;
   }
+
+  .btn-block{width:100%;}
+
+  .icon-btn{
+    width:38px;
+    height:38px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    flex-shrink:0;
+  }
+
+  .icon-btn:hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .icon-btn svg{width:18px; height:18px;}
 
   /* LOGIN */
   #login-screen{
@@ -166,14 +189,14 @@
     display:none;
   }
 
-  /* DASHBOARD */
+  /* DASHBOARD SHELL */
   #dashboard{display:none;}
 
   .admin-header{
     display:flex;
     align-items:center;
     justify-content:space-between;
-    padding:16px 20px;
+    padding:14px 20px;
     border-bottom:1px solid var(--border);
     flex-wrap:wrap;
     gap:10px;
@@ -186,50 +209,121 @@
   }
 
   .admin-header .brand img{
-    width:34px; height:34px; border-radius:8px; background:#fff; padding:3px;
+    width:32px; height:32px; border-radius:8px; background:#fff; padding:3px;
   }
 
   .admin-header .brand span{
     font-family:'Playfair Display', serif;
     color:var(--gold-light);
-    font-size:1.1rem;
+    font-size:1.05rem;
+    letter-spacing:0.03em;
   }
 
   .admin-user{
     display:flex;
     align-items:center;
-    gap:14px;
-    font-size:0.85rem;
+    gap:10px;
+    font-size:0.82rem;
     color:var(--text-muted);
   }
 
-  .admin-tabs{
-    display:flex;
-    gap:8px;
-    padding:16px 20px 0;
+  main{
     max-width:1100px;
     margin:0 auto;
+    padding:20px 20px 100px;
   }
 
-  .tab-btn{
-    padding:10px 18px;
-    border-radius:999px;
-    border:1px solid var(--border);
-    background:transparent;
-    color:var(--text-muted);
-    font-weight:600;
-    font-size:0.9rem;
-  }
-
-  .tab-btn.active{
-    border-color:var(--gold);
-    color:var(--gold-light);
-    background:var(--card);
-  }
-
-  .admin-tab{display:none; padding:20px; max-width:1100px; margin:0 auto;}
+  .admin-tab{display:none;}
   .admin-tab.active{display:block;}
 
+  .page-title{
+    color:var(--gold);
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.14em;
+    font-weight:700;
+    margin-bottom:4px;
+  }
+
+  .page-heading{
+    font-size:1.8rem;
+    margin-bottom:20px;
+  }
+
+  /* BOTTOM NAV */
+  .bottom-nav{
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    z-index:50;
+    display:flex;
+    background:rgba(20,20,20,0.97);
+    backdrop-filter:blur(10px);
+    border-top:1px solid var(--border);
+    padding:8px 10px calc(8px + env(safe-area-inset-bottom));
+  }
+
+  .nav-btn{
+    flex:1;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:4px;
+    background:transparent;
+    border:none;
+    color:var(--text-muted);
+    font-size:0.72rem;
+    font-weight:600;
+    padding:6px 4px;
+  }
+
+  .nav-btn svg{width:22px; height:22px;}
+
+  .nav-btn.active{color:var(--gold-light);}
+
+  /* STAT CARDS (Panel) */
+  .stat-grid{
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+
+  .stat-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:18px;
+    padding:22px;
+  }
+
+  .stat-icon{
+    width:44px;
+    height:44px;
+    border-radius:12px;
+    background:rgba(201,168,118,0.14);
+    color:var(--gold-light);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-bottom:16px;
+  }
+
+  .stat-icon svg{width:22px; height:22px;}
+
+  .stat-number{
+    font-family:'Playfair Display', serif;
+    font-size:2.2rem;
+    margin-bottom:2px;
+  }
+
+  .stat-label{color:var(--text-muted); font-size:0.9rem;}
+
+  @media (min-width:640px){
+    .stat-grid{flex-direction:row;}
+    .stat-card{flex:1;}
+  }
+
+  /* SHARED PANELS / FORMS */
   .admin-grid{
     display:grid;
     grid-template-columns:1fr;
@@ -259,91 +353,41 @@
     margin-top:20px;
   }
 
-  .list-item{
-    display:flex;
-    align-items:center;
-    gap:12px;
-    padding:12px;
-    border:1px solid var(--border);
-    border-radius:10px;
-    margin-bottom:10px;
-  }
-
-  .list-thumb{
-    width:48px;
-    height:48px;
-    border-radius:8px;
-    background-size:cover;
-    background-position:center;
-    background-color:var(--bg-soft);
-    flex-shrink:0;
-  }
-
-  .list-thumb.icon-thumb{
-    display:flex;
-    align-items:center;
-    justify-content:center;
-    color:var(--gold-light);
-  }
-
-  .list-thumb.icon-thumb svg{width:22px; height:22px;}
-
-  .list-info{flex:1; min-width:0;}
-
-  .list-info strong{display:block; font-size:0.92rem;}
-
-  .list-info > span{
-    display:block;
-    font-size:0.78rem;
-    color:var(--text-muted);
-    margin-top:2px;
-  }
-
-  .badge{
-    display:inline-block;
-    font-size:0.68rem;
-    padding:2px 8px;
-    border-radius:999px;
-    margin-right:4px;
-    margin-top:4px;
-  }
-
-  .badge-gold{background:rgba(201,168,118,0.18); color:var(--gold-light);}
-  .badge-muted{background:rgba(255,255,255,0.08); color:var(--text-muted);}
-
-  .list-actions{display:flex; flex-direction:column; gap:6px;}
-
-  .empty-note{color:var(--text-muted); font-size:0.9rem; text-align:center; padding:20px 0;}
-
-  .status-msg{
-    font-size:0.85rem;
-    margin-top:12px;
-    color:var(--gold-light);
-    display:none;
-  }
-
-  .demo-banner{
-    background:rgba(201,168,118,0.12);
-    border-bottom:1px solid var(--border);
-    color:var(--gold-light);
-    text-align:center;
-    font-size:0.85rem;
-    padding:10px 16px;
-  }
-
-  .demo-banner[hidden]{display:none;}
-
   .field-hint{
     font-size:0.78rem;
     color:var(--text-muted);
     margin-top:6px;
   }
 
+  /* PHOTO PICKER */
+  .photo-picker{
+    width:120px;
+    height:120px;
+    border-radius:14px;
+    border:1.5px dashed var(--border);
+    background:var(--bg-soft);
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    color:var(--text-muted);
+    font-size:0.72rem;
+    font-weight:600;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    text-align:center;
+  }
+
+  .photo-picker:hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .photo-picker svg{width:24px; height:24px;}
+
   .image-list{
     display:flex;
     flex-wrap:wrap;
     gap:8px;
-    margin-bottom:10px;
+    margin-top:12px;
   }
 
   .image-chip{
@@ -377,11 +421,92 @@
     padding:0;
   }
 
-  .reorder-btns{
+  /* PRODUCT LIST TOOLBAR */
+  .toolbar{
     display:flex;
     flex-direction:column;
-    gap:4px;
-    flex-shrink:0;
+    gap:10px;
+    margin-bottom:16px;
+  }
+
+  .filter-pills{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+
+  .filter-pills::-webkit-scrollbar{display:none;}
+
+  .filter-pill{
+    flex:0 0 auto;
+    padding:8px 16px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    font-size:0.82rem;
+    font-weight:600;
+    white-space:nowrap;
+  }
+
+  .filter-pill.active{
+    border-color:var(--gold);
+    background:var(--gold);
+    color:#15130d;
+  }
+
+  /* PRODUCT CARD GRID */
+  .product-admin-grid{
+    display:grid;
+    grid-template-columns:repeat(2, 1fr);
+    gap:14px;
+  }
+
+  @media (min-width:640px){
+    .product-admin-grid{grid-template-columns:repeat(3, 1fr);}
+  }
+
+  .product-admin-card{
+    background:var(--bg-soft);
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+  }
+
+  .product-admin-img{
+    position:relative;
+    width:100%;
+    aspect-ratio:1/1;
+    background-size:cover;
+    background-position:center;
+    background-color:var(--bg);
+  }
+
+  .product-admin-body{padding:10px;}
+
+  .product-admin-body strong{
+    display:block;
+    font-size:0.85rem;
+    margin:6px 0 2px;
+  }
+
+  .product-admin-price{font-size:0.82rem; color:var(--gold); font-weight:700;}
+
+  .product-admin-price s{
+    color:var(--text-muted);
+    font-weight:500;
+    margin-right:4px;
+  }
+
+  .product-admin-cat{display:block; color:var(--text-muted); font-size:0.75rem; margin-top:2px;}
+
+  .product-admin-actions{
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-top:10px;
   }
 
   .reorder-btn{
@@ -391,15 +516,98 @@
     border:1px solid var(--border);
     background:transparent;
     color:var(--text);
-    font-size:0.72rem;
+    font-size:0.68rem;
     display:flex;
     align-items:center;
     justify-content:center;
+    flex-shrink:0;
   }
 
   .reorder-btn:disabled{opacity:.3; cursor:default;}
 
   .reorder-btn:not(:disabled):hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .icon-action{
+    width:26px;
+    height:26px;
+    border-radius:6px;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    flex-shrink:0;
+    margin-left:auto;
+  }
+
+  .icon-action svg{width:14px; height:14px;}
+
+  .icon-action:hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .icon-action.danger:hover{border-color:var(--danger); color:var(--danger);}
+
+  /* LIST (categorías) */
+  .list-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    margin-bottom:10px;
+  }
+
+  .letter-thumb{
+    width:40px;
+    height:40px;
+    border-radius:8px;
+    background:rgba(201,168,118,0.14);
+    color:var(--gold-light);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-weight:700;
+    flex-shrink:0;
+  }
+
+  .list-info{flex:1; min-width:0;}
+
+  .list-info strong{display:block; font-size:0.92rem;}
+
+  .badge{
+    display:inline-block;
+    font-size:0.65rem;
+    padding:2px 8px;
+    border-radius:999px;
+    margin-right:4px;
+    margin-top:4px;
+  }
+
+  .badge-gold{background:rgba(201,168,118,0.18); color:var(--gold-light);}
+  .badge-muted{background:rgba(255,255,255,0.08); color:var(--text-muted);}
+
+  .list-actions{display:flex; flex-direction:column; gap:6px;}
+
+  .empty-note{color:var(--text-muted); font-size:0.9rem; text-align:center; padding:20px 0;}
+
+  .status-msg{
+    font-size:0.85rem;
+    margin-top:12px;
+    color:var(--gold-light);
+    display:none;
+  }
+
+  .demo-banner{
+    background:rgba(201,168,118,0.12);
+    border-bottom:1px solid var(--border);
+    color:var(--gold-light);
+    text-align:center;
+    font-size:0.85rem;
+    padding:10px 16px;
+  }
+
+  .demo-banner[hidden]{display:none;}
 </style>
 </head>
 <body>
@@ -414,7 +622,7 @@
       <input type="email" id="login-email" required autocomplete="username">
       <label for="login-password">Contraseña</label>
       <input type="password" id="login-password" required autocomplete="current-password">
-      <button type="submit" class="btn">Entrar</button>
+      <button type="submit" class="btn btn-block">Entrar</button>
       <p id="login-error"></p>
     </form>
   </div>
@@ -422,117 +630,175 @@
 
 <div id="dashboard">
   <p id="demo-banner" class="demo-banner" hidden>Modo demo activo: los cambios no se guardan hasta conectar Supabase en js/config.js.</p>
+
   <div class="admin-header">
     <div class="brand">
       <img src="assets/logo.jpg" alt="Caps Tap">
-      <span>CAPS TAP · Admin</span>
+      <span>CAPS TAP</span>
     </div>
     <div class="admin-user">
       <span id="current-user-email"></span>
-      <button id="logout-btn" class="btn btn-ghost btn-small">Cerrar sesión</button>
+      <a class="icon-btn" href="index.html" target="_blank" rel="noopener" aria-label="Ver sitio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"/></svg>
+      </a>
+      <button id="logout-btn" class="icon-btn" aria-label="Cerrar sesión" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+      </button>
     </div>
   </div>
 
-  <div class="admin-tabs">
-    <button class="tab-btn active" data-tab="categorias">Categorías</button>
-    <button class="tab-btn" data-tab="productos">Productos</button>
-  </div>
+  <main>
+    <section id="tab-panel" class="admin-tab active">
+      <p class="page-title">Caps Tap</p>
+      <h1 class="page-heading">Panel</h1>
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+          </div>
+          <div class="stat-number" id="stat-products">0</div>
+          <div class="stat-label">Productos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </div>
+          <div class="stat-number" id="stat-categories">0</div>
+          <div class="stat-label">Categorías</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41L11 3.83A2 2 0 0 0 9.5 3H4a1 1 0 0 0-1 1v5.5a2 2 0 0 0 .59 1.41l9.58 9.59a2 2 0 0 0 2.83 0l4.59-4.59a2 2 0 0 0 0-2.83z"/><circle cx="7.5" cy="7.5" r="1"/></svg>
+          </div>
+          <div class="stat-number" id="stat-offers">0</div>
+          <div class="stat-label">En oferta</div>
+        </div>
+      </div>
+    </section>
 
-  <section id="tab-categorias" class="admin-tab active">
-    <div class="admin-grid">
-      <div class="panel">
-        <h2 id="category-form-title">Nueva categoría</h2>
-        <form id="category-form">
-          <input type="hidden" id="category-id">
-          <label for="category-name">Nombre</label>
-          <input type="text" id="category-name" required placeholder="Gorras">
-          <div class="field-row">
-            <div>
-              <label for="category-icon">Ícono</label>
-              <select id="category-icon">
-                <option value="cap">Gorra</option>
-                <option value="shirt">Playera</option>
-                <option value="hoodie">Hoodie</option>
-                <option value="sandal">Crocs / Sandalia</option>
-                <option value="bag">Bolsa</option>
-                <option value="tag">General</option>
-              </select>
-            </div>
-            <div>
-              <label for="category-order">Orden</label>
-              <input type="number" id="category-order" value="0">
-            </div>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn">Guardar categoría</button>
-            <button type="button" id="category-cancel" class="btn btn-ghost" style="display:none;">Cancelar</button>
-          </div>
-          <p id="category-status" class="status-msg"></p>
-        </form>
-      </div>
-      <div class="panel">
-        <h2>Categorías existentes</h2>
-        <div id="categories-list"></div>
-      </div>
-    </div>
-  </section>
+    <section id="tab-productos" class="admin-tab">
+      <p class="page-title">Caps Tap</p>
+      <h1 class="page-heading">Productos</h1>
+      <div class="admin-grid">
+        <div class="panel">
+          <h2 id="product-form-title">Nuevo producto</h2>
+          <form id="product-form">
+            <input type="hidden" id="product-id">
+            <label>Fotos</label>
+            <button type="button" id="photo-picker-trigger" class="photo-picker">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h3l2-2h6l2 2h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg>
+              <span>Agregar fotos</span>
+            </button>
+            <input type="file" id="product-image-input" accept="image/*" multiple hidden>
+            <div id="image-list" class="image-list"></div>
+            <p class="field-hint">Puedes elegir varias. La primera es la foto principal.</p>
 
-  <section id="tab-productos" class="admin-tab">
-    <div class="admin-grid">
-      <div class="panel">
-        <h2 id="product-form-title">Nuevo producto</h2>
-        <form id="product-form">
-          <input type="hidden" id="product-id">
-          <label for="product-name">Nombre</label>
-          <input type="text" id="product-name" required placeholder="Gorra negra bordada">
-          <label for="product-description">Descripción</label>
-          <textarea id="product-description" rows="3" placeholder="Detalles del producto"></textarea>
-          <div class="field-row">
-            <div>
-              <label for="product-price">Precio (MXN)</label>
-              <input type="number" id="product-price" step="0.01" min="0" required placeholder="499.00">
+            <label for="product-name">Nombre</label>
+            <input type="text" id="product-name" required placeholder="Gorra negra bordada">
+
+            <div class="field-row">
+              <div>
+                <label for="product-price">Precio (MXN)</label>
+                <input type="number" id="product-price" step="0.01" min="0" required placeholder="499.00">
+              </div>
+              <div>
+                <label for="product-compare-price" id="product-compare-price-label" style="display:none;">Antes de oferta</label>
+                <input type="number" id="product-compare-price" step="0.01" min="0" placeholder="599.00" style="display:none;">
+              </div>
             </div>
-            <div>
-              <label for="product-compare-price">Antes de oferta (opcional)</label>
-              <input type="number" id="product-compare-price" step="0.01" min="0" placeholder="599.00">
+            <div class="checkbox-row">
+              <input type="checkbox" id="product-on-sale">
+              <label for="product-on-sale">Producto en oferta</label>
+            </div>
+
+            <label for="product-category">Categoría</label>
+            <select id="product-category" required></select>
+
+            <label for="product-description">Descripción (opcional)</label>
+            <textarea id="product-description" rows="3" placeholder="Detalles del producto"></textarea>
+
+            <div class="checkbox-row">
+              <input type="checkbox" id="product-featured">
+              <label for="product-featured">Mostrar en destacados</label>
+            </div>
+            <div class="checkbox-row">
+              <input type="checkbox" id="product-instock" checked>
+              <label for="product-instock">Disponible</label>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-solid btn-block">Guardar producto</button>
+            </div>
+            <div class="form-actions" id="product-cancel-row" style="display:none;">
+              <button type="button" id="product-cancel" class="btn btn-ghost btn-block">Cancelar edición</button>
+            </div>
+            <p id="product-status" class="status-msg"></p>
+          </form>
+        </div>
+
+        <div class="panel">
+          <h2>Productos existentes</h2>
+          <div class="toolbar">
+            <input type="search" id="product-search" placeholder="Buscar por nombre o categoría...">
+            <select id="filter-category"></select>
+            <div class="filter-pills">
+              <button type="button" class="filter-pill active" data-status="todos">Todos</button>
+              <button type="button" class="filter-pill" data-status="destacados">Destacados</button>
+              <button type="button" class="filter-pill" data-status="oferta">En oferta</button>
+              <button type="button" class="filter-pill" data-status="agotados">Agotados</button>
             </div>
           </div>
-          <p class="field-hint">Si pones un precio "antes de oferta" mayor al precio normal, en la tienda se verá tachado junto al % de descuento.</p>
-          <label for="product-category">Categoría</label>
-          <select id="product-category" required></select>
-          <label>Imágenes</label>
-          <div id="image-list" class="image-list"></div>
-          <input type="file" id="product-image-input" accept="image/*" multiple>
-          <p class="field-hint">Puedes elegir varias imágenes a la vez. La primera es la foto principal del producto.</p>
-          <div class="checkbox-row">
-            <input type="checkbox" id="product-featured">
-            <label for="product-featured">Mostrar en destacados (página principal)</label>
-          </div>
-          <div class="checkbox-row">
-            <input type="checkbox" id="product-instock" checked>
-            <label for="product-instock">Disponible</label>
-          </div>
-          <div class="form-actions">
-            <button type="submit" class="btn">Guardar producto</button>
-            <button type="button" id="product-cancel" class="btn btn-ghost" style="display:none;">Cancelar</button>
-          </div>
-          <p id="product-status" class="status-msg"></p>
-        </form>
+          <div id="products-list" class="product-admin-grid"></div>
+        </div>
       </div>
-      <div class="panel">
-        <h2>Productos existentes</h2>
-        <label for="filter-category">Filtrar por categoría</label>
-        <select id="filter-category" style="margin-bottom:16px;"></select>
-        <div id="products-list"></div>
+    </section>
+
+    <section id="tab-categorias" class="admin-tab">
+      <p class="page-title">Caps Tap</p>
+      <h1 class="page-heading">Categorías</h1>
+      <div class="admin-grid">
+        <div class="panel">
+          <h2 id="category-form-title">Nueva categoría</h2>
+          <form id="category-form">
+            <input type="hidden" id="category-id">
+            <label for="category-name">Nombre</label>
+            <input type="text" id="category-name" required placeholder="Gorras">
+            <div class="form-actions">
+              <button type="submit" class="btn btn-solid btn-block">Guardar categoría</button>
+            </div>
+            <div class="form-actions" id="category-cancel-row" style="display:none;">
+              <button type="button" id="category-cancel" class="btn btn-ghost btn-block">Cancelar edición</button>
+            </div>
+            <p id="category-status" class="status-msg"></p>
+          </form>
+        </div>
+        <div class="panel">
+          <h2>Categorías existentes</h2>
+          <div id="categories-list"></div>
+        </div>
       </div>
-    </div>
-  </section>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="panel" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      <span>Panel</span>
+    </button>
+    <button class="nav-btn" data-tab="productos" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/><path d="M12 13v8"/></svg>
+      <span>Productos</span>
+    </button>
+    <button class="nav-btn" data-tab="categorias" type="button">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l9 5-9 5-9-5 9-5z"/><path d="M3 12l9 5 9-5"/><path d="M3 17l9 5 9-5"/></svg>
+      <span>Categorías</span>
+    </button>
+  </nav>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/supabase-client.js"></script>
-<script src="js/icons.js"></script>
 <script src="js/sample-data.js"></script>
 <script src="js/shared.js"></script>
 <script src="js/admin.js"></script>

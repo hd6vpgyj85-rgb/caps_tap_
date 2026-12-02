@@ -1,4 +1,5 @@
 let allCategories = [];
+let allProductsLoaded = [];
 let editingCategoryId = null;
 let editingProductId = null;
 
@@ -8,16 +9,18 @@ let demoIdCounter = 1;
 
 let currentProductImages = [];
 let pendingImageFiles = [];
+let productStatusFilter = 'todos';
 
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
-  setupTabs();
+  setupNav();
   setupLogin();
   setupLogout();
   setupCategoryForm();
   setupProductForm();
   setupImagePicker();
+  setupProductToolbar();
 
   if (DEMO_MODE) {
     demoCategories = JSON.parse(JSON.stringify(SAMPLE_CATEGORIES));
@@ -45,16 +48,13 @@ async function showDashboard(email) {
 
   const demoBanner = document.getElementById('demo-banner');
   const userEmailEl = document.getElementById('current-user-email');
-  const logoutBtn = document.getElementById('logout-btn');
 
   if (DEMO_MODE) {
     demoBanner.hidden = false;
     userEmailEl.textContent = 'Modo demo (sin Supabase)';
-    logoutBtn.style.display = 'none';
   } else {
     demoBanner.hidden = true;
     userEmailEl.textContent = email;
-    logoutBtn.style.display = 'inline-flex';
   }
 
   await loadCategories();
@@ -90,18 +90,19 @@ function setupLogin() {
 
 function setupLogout() {
   document.getElementById('logout-btn').addEventListener('click', async () => {
-    await supabaseClient.auth.signOut();
+    if (!DEMO_MODE) await supabaseClient.auth.signOut();
     location.reload();
   });
 }
 
-function setupTabs() {
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
+function setupNav() {
+  document.querySelectorAll('.nav-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.remove('active'));
       document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
       btn.classList.add('active');
       document.getElementById(`tab-${btn.dataset.tab}`).classList.add('active');
+      window.scrollTo({ top: 0 });
     });
   });
 }
@@ -129,6 +130,12 @@ function showStatus(el, text, isError) {
   setTimeout(() => { el.style.display = 'none'; }, 2500);
 }
 
+function updateStats() {
+  document.getElementById('stat-products').textContent = allProductsLoaded.length;
+  document.getElementById('stat-categories').textContent = allCategories.length;
+  document.getElementById('stat-offers').textContent = allProductsLoaded.filter((p) => hasSalePrice(p)).length;
+}
+
 /* ---------- CATEGORIES ---------- */
 
 async function loadCategories() {
@@ -151,6 +158,7 @@ async function loadCategories() {
   allCategories = data;
   renderCategoriesList(allCategories);
   renderCategoryOptions(allCategories);
+  updateStats();
 }
 
 function renderCategoriesList(categories) {
@@ -166,10 +174,9 @@ function renderCategoriesList(categories) {
     const item = document.createElement('div');
     item.className = 'list-item';
     item.innerHTML = `
-      <div class="list-thumb icon-thumb">${getIconSvg(cat.icon)}</div>
+      <div class="letter-thumb">${cat.name.charAt(0).toUpperCase()}</div>
       <div class="list-info">
         <strong>${cat.name}</strong>
-        <span>orden: ${cat.sort_order}</span>
       </div>
       <div class="list-actions">
         <button class="btn btn-ghost btn-small edit-cat">Editar</button>
@@ -187,25 +194,23 @@ function renderCategoryOptions(categories) {
   const filter = document.getElementById('filter-category');
 
   select.innerHTML = categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
-  filter.innerHTML = '<option value="">Todas</option>' + categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+  filter.innerHTML = '<option value="">Todas las categorías</option>' + categories.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
 }
 
 function setupCategoryForm() {
   document.getElementById('category-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('category-name').value.trim();
-    const icon = document.getElementById('category-icon').value;
-    const sort_order = Number(document.getElementById('category-order').value) || 0;
     const statusEl = document.getElementById('category-status');
 
-    const payload = { name, icon, sort_order, slug: slugify(name) };
+    const payload = { name, icon: 'tag', slug: slugify(name) };
 
     if (DEMO_MODE) {
       if (editingCategoryId) {
         const idx = demoCategories.findIndex((c) => c.id === editingCategoryId);
         if (idx !== -1) demoCategories[idx] = { ...demoCategories[idx], ...payload };
       } else {
-        demoCategories.push({ id: nextDemoId('demo-cat'), ...payload });
+        demoCategories.push({ id: nextDemoId('demo-cat'), sort_order: demoCategories.length, ...payload });
       }
       showStatus(statusEl, 'Guardado en modo demo (no se guarda en Supabase).', false);
       resetCategoryForm();
@@ -217,7 +222,7 @@ function setupCategoryForm() {
     if (editingCategoryId) {
       ({ error } = await supabaseClient.from('categories').update(payload).eq('id', editingCategoryId));
     } else {
-      ({ error } = await supabaseClient.from('categories').insert(payload));
+      ({ error } = await supabaseClient.from('categories').insert({ ...payload, sort_order: allCategories.length }));
     }
 
     if (error) {
@@ -237,10 +242,8 @@ function editCategory(cat) {
   editingCategoryId = cat.id;
   document.getElementById('category-id').value = cat.id;
   document.getElementById('category-name').value = cat.name;
-  document.getElementById('category-icon').value = cat.icon || 'tag';
-  document.getElementById('category-order').value = cat.sort_order;
   document.getElementById('category-form-title').textContent = 'Editar categoría';
-  document.getElementById('category-cancel').style.display = 'inline-flex';
+  document.getElementById('category-cancel-row').style.display = 'flex';
 }
 
 function resetCategoryForm() {
@@ -248,7 +251,7 @@ function resetCategoryForm() {
   document.getElementById('category-form').reset();
   document.getElementById('category-id').value = '';
   document.getElementById('category-form-title').textContent = 'Nueva categoría';
-  document.getElementById('category-cancel').style.display = 'none';
+  document.getElementById('category-cancel-row').style.display = 'none';
 }
 
 async function deleteCategory(cat) {
@@ -273,13 +276,28 @@ async function deleteCategory(cat) {
 /* ---------- IMÁGENES DEL PRODUCTO ---------- */
 
 function setupImagePicker() {
+  document.getElementById('photo-picker-trigger').addEventListener('click', () => {
+    document.getElementById('product-image-input').click();
+  });
+
   document.getElementById('product-image-input').addEventListener('change', (e) => {
     pendingImageFiles.push(...Array.from(e.target.files));
     renderImageList();
     e.target.value = '';
   });
 
-  document.getElementById('filter-category').addEventListener('change', () => loadProducts());
+  document.getElementById('product-on-sale').addEventListener('change', (e) => {
+    const label = document.getElementById('product-compare-price-label');
+    const input = document.getElementById('product-compare-price');
+    if (e.target.checked) {
+      label.style.display = 'block';
+      input.style.display = 'block';
+    } else {
+      label.style.display = 'none';
+      input.style.display = 'none';
+      input.value = '';
+    }
+  });
 }
 
 function renderImageList() {
@@ -327,6 +345,40 @@ async function uploadPendingImages() {
 
 /* ---------- PRODUCTS ---------- */
 
+function setupProductToolbar() {
+  document.getElementById('filter-category').addEventListener('change', () => loadProducts());
+
+  document.getElementById('product-search').addEventListener('input', () => {
+    renderProductsList(applyProductFilters(allProductsLoaded));
+  });
+
+  document.querySelectorAll('.filter-pill').forEach((pill) => {
+    pill.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach((p) => p.classList.remove('active'));
+      pill.classList.add('active');
+      productStatusFilter = pill.dataset.status;
+      renderProductsList(applyProductFilters(allProductsLoaded));
+    });
+  });
+}
+
+function applyProductFilters(products) {
+  const term = document.getElementById('product-search').value.trim().toLowerCase();
+
+  return products.filter((p) => {
+    if (productStatusFilter === 'destacados' && !p.featured) return false;
+    if (productStatusFilter === 'oferta' && !hasSalePrice(p)) return false;
+    if (productStatusFilter === 'agotados' && p.in_stock) return false;
+
+    if (term) {
+      const haystack = `${p.name} ${categoryNameById(p.category_id)}`.toLowerCase();
+      if (!haystack.includes(term)) return false;
+    }
+
+    return true;
+  });
+}
+
 async function loadProducts() {
   const filterId = document.getElementById('filter-category').value;
   let data = [];
@@ -344,8 +396,9 @@ async function loadProducts() {
     data = rows || [];
   }
 
-  data = data.slice().sort((a, b) => a.sort_order - b.sort_order);
-  renderProductsList(data);
+  allProductsLoaded = data.slice().sort((a, b) => a.sort_order - b.sort_order);
+  renderProductsList(applyProductFilters(allProductsLoaded));
+  updateStats();
 }
 
 function categoryNameById(id) {
@@ -362,49 +415,47 @@ function renderProductsList(products) {
     return;
   }
 
-  products.forEach((p, idx) => {
+  products.forEach((p) => {
+    const fullIndex = allProductsLoaded.findIndex((x) => x.id === p.id);
     const sale = hasSalePrice(p);
     const cover = getProductImages(p)[0] || '';
 
-    const item = document.createElement('div');
-    item.className = 'list-item';
-    item.innerHTML = `
-      <div class="reorder-btns">
-        <button class="reorder-btn move-up" type="button" ${idx === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
-        <button class="reorder-btn move-down" type="button" ${idx === products.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button>
-      </div>
-      <div class="list-thumb" style="background-image:url('${cover}')"></div>
-      <div class="list-info">
+    const card = document.createElement('div');
+    card.className = 'product-admin-card';
+    card.innerHTML = `
+      <div class="product-admin-img" style="background-image:url('${cover}')"></div>
+      <div class="product-admin-body">
+        <span class="badge ${p.in_stock ? 'badge-gold' : 'badge-muted'}">${p.in_stock ? 'Visible' : 'Agotado'}</span>
+        ${sale ? '<span class="badge badge-gold">Oferta</span>' : ''}
         <strong>${p.name}</strong>
-        <span>
-          ${sale ? `<s>${formatMoney(p.compare_at_price)}</s> ` : ''}${formatMoney(p.price)} · ${categoryNameById(p.category_id)}
-        </span>
-        <div>
-          ${p.featured ? '<span class="badge badge-gold">Destacado</span>' : ''}
-          ${sale ? '<span class="badge badge-gold">Oferta</span>' : ''}
-          <span class="badge badge-muted">${p.in_stock ? 'Disponible' : 'Agotado'}</span>
-          ${p.sample ? '<span class="badge badge-muted">Ejemplo</span>' : ''}
+        <span class="product-admin-price">${sale ? `<s>${formatMoney(p.compare_at_price)}</s>` : ''}${formatMoney(p.price)}</span>
+        <span class="product-admin-cat">${categoryNameById(p.category_id)}</span>
+        <div class="product-admin-actions">
+          <button class="reorder-btn move-up" type="button" ${fullIndex === 0 ? 'disabled' : ''} aria-label="Subir">▲</button>
+          <button class="reorder-btn move-down" type="button" ${fullIndex === allProductsLoaded.length - 1 ? 'disabled' : ''} aria-label="Bajar">▼</button>
+          <button class="icon-action edit-prod" type="button" aria-label="Editar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+          </button>
+          <button class="icon-action danger del-prod" type="button" aria-label="Eliminar">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          </button>
         </div>
       </div>
-      <div class="list-actions">
-        <button class="btn btn-ghost btn-small edit-prod">Editar</button>
-        <button class="btn btn-danger del-prod">Eliminar</button>
-      </div>
     `;
-    item.querySelector('.edit-prod').addEventListener('click', () => editProduct(p));
-    item.querySelector('.del-prod').addEventListener('click', () => deleteProduct(p));
-    item.querySelector('.move-up').addEventListener('click', () => moveProduct(products, idx, -1));
-    item.querySelector('.move-down').addEventListener('click', () => moveProduct(products, idx, 1));
-    list.appendChild(item);
+    card.querySelector('.edit-prod').addEventListener('click', () => editProduct(p));
+    card.querySelector('.del-prod').addEventListener('click', () => deleteProduct(p));
+    card.querySelector('.move-up').addEventListener('click', () => moveProduct(fullIndex, -1));
+    card.querySelector('.move-down').addEventListener('click', () => moveProduct(fullIndex, 1));
+    list.appendChild(card);
   });
 }
 
-async function moveProduct(products, index, direction) {
+async function moveProduct(index, direction) {
   const targetIndex = index + direction;
-  if (targetIndex < 0 || targetIndex >= products.length) return;
+  if (index < 0 || targetIndex < 0 || targetIndex >= allProductsLoaded.length) return;
 
-  const a = products[index];
-  const b = products[targetIndex];
+  const a = allProductsLoaded[index];
+  const b = allProductsLoaded[targetIndex];
   const aOrder = a.sort_order;
   const bOrder = b.sort_order;
 
@@ -430,9 +481,10 @@ function setupProductForm() {
     const name = document.getElementById('product-name').value.trim();
     const description = document.getElementById('product-description').value.trim();
     const price = Number(document.getElementById('product-price').value) || 0;
+    const onSale = document.getElementById('product-on-sale').checked;
     const compareRaw = document.getElementById('product-compare-price').value;
-    const compare_at_price = compareRaw ? Number(compareRaw) : null;
-    const category_id = document.getElementById('product-category').value;
+    const compare_at_price = (onSale && compareRaw) ? Number(compareRaw) : null;
+    const category_id = document.getElementById('product-category').value || null;
     const featured = document.getElementById('product-featured').checked;
     const in_stock = document.getElementById('product-instock').checked;
 
@@ -451,18 +503,14 @@ function setupProductForm() {
     }
 
     const images = [...currentProductImages, ...uploadedUrls];
-    const sort_order = editingProductId
-      ? Number(document.getElementById('product-id').dataset.sortOrder || 0)
-      : (DEMO_MODE ? demoProducts.length : allProductsCountForNewOrder());
-
-    const payload = { name, description, price, compare_at_price, category_id, featured, in_stock, images, sort_order };
+    const payload = { name, description, price, compare_at_price, category_id, featured, in_stock, images };
 
     if (DEMO_MODE) {
       if (editingProductId) {
         const idx = demoProducts.findIndex((p) => p.id === editingProductId);
         if (idx !== -1) demoProducts[idx] = { ...demoProducts[idx], ...payload };
       } else {
-        demoProducts.push({ id: nextDemoId('demo-prod'), ...payload });
+        demoProducts.push({ id: nextDemoId('demo-prod'), sort_order: demoProducts.length, ...payload });
       }
 
       submitBtn.disabled = false;
@@ -474,11 +522,9 @@ function setupProductForm() {
 
     let error;
     if (editingProductId) {
-      const updatePayload = { ...payload };
-      delete updatePayload.sort_order;
-      ({ error } = await supabaseClient.from('products').update(updatePayload).eq('id', editingProductId));
+      ({ error } = await supabaseClient.from('products').update(payload).eq('id', editingProductId));
     } else {
-      ({ error } = await supabaseClient.from('products').insert(payload));
+      ({ error } = await supabaseClient.from('products').insert({ ...payload, sort_order: allProductsLoaded.length }));
     }
 
     submitBtn.disabled = false;
@@ -496,44 +542,44 @@ function setupProductForm() {
   document.getElementById('product-cancel').addEventListener('click', resetProductForm);
 }
 
-function allProductsCountForNewOrder() {
-  const rows = document.querySelectorAll('#products-list .list-item');
-  return rows.length;
-}
-
 function editProduct(product) {
   editingProductId = product.id;
   document.getElementById('product-id').value = product.id;
-  document.getElementById('product-id').dataset.sortOrder = product.sort_order;
   document.getElementById('product-name').value = product.name;
   document.getElementById('product-description').value = product.description || '';
   document.getElementById('product-price').value = product.price;
-  document.getElementById('product-compare-price').value = product.compare_at_price || '';
   document.getElementById('product-category').value = product.category_id || '';
   document.getElementById('product-featured').checked = product.featured;
   document.getElementById('product-instock').checked = product.in_stock;
+
+  const onSale = hasSalePrice(product);
+  document.getElementById('product-on-sale').checked = onSale;
+  document.getElementById('product-compare-price').value = product.compare_at_price || '';
+  document.getElementById('product-compare-price-label').style.display = onSale ? 'block' : 'none';
+  document.getElementById('product-compare-price').style.display = onSale ? 'block' : 'none';
 
   currentProductImages = getProductImages(product).slice();
   pendingImageFiles = [];
   renderImageList();
 
   document.getElementById('product-form-title').textContent = 'Editar producto';
-  document.getElementById('product-cancel').style.display = 'inline-flex';
-  document.querySelector('[data-tab="productos"]').click();
-  document.getElementById('product-form').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('product-cancel-row').style.display = 'flex';
+  document.querySelector('.nav-btn[data-tab="productos"]').click();
+  document.querySelector('#tab-productos .panel').scrollIntoView({ behavior: 'smooth' });
 }
 
 function resetProductForm() {
   editingProductId = null;
   document.getElementById('product-form').reset();
   document.getElementById('product-id').value = '';
-  document.getElementById('product-id').dataset.sortOrder = '';
   document.getElementById('product-instock').checked = true;
+  document.getElementById('product-compare-price-label').style.display = 'none';
+  document.getElementById('product-compare-price').style.display = 'none';
   currentProductImages = [];
   pendingImageFiles = [];
   renderImageList();
   document.getElementById('product-form-title').textContent = 'Nuevo producto';
-  document.getElementById('product-cancel').style.display = 'none';
+  document.getElementById('product-cancel-row').style.display = 'none';
 }
 
 async function deleteProduct(product) {
