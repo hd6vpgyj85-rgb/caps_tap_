@@ -248,12 +248,12 @@ function isSoldOut(product) {
   return product.stock !== null && product.stock !== undefined && Number(product.stock) <= 0;
 }
 
-function goToModalImage(index) {
+function goToModalImage(index, instant = false) {
   const track = document.getElementById('modal-track');
   if (modalImages.length === 0) return;
 
   const target = Math.max(0, Math.min(modalImages.length - 1, index));
-  track.scrollTo({ left: target * track.clientWidth, behavior: 'smooth' });
+  track.scrollTo({ left: target * track.clientWidth, behavior: instant ? 'auto' : 'smooth' });
 }
 
 function syncModalIndex() {
@@ -292,6 +292,7 @@ function openModal(product, categoryName) {
     .join('');
   track.scrollLeft = 0;
 
+  document.getElementById('modal-expand').hidden = images.length === 0;
   const multiple = images.length > 1;
   document.getElementById('modal-prev').hidden = !multiple;
   document.getElementById('modal-next').hidden = !multiple;
@@ -352,6 +353,90 @@ function openModal(product, categoryName) {
   requestAnimationFrame(syncModalIndex);
 }
 
+/* ---------- VISOR DE FOTOS (pantalla completa) ---------- */
+
+let lightboxIndex = 0;
+
+function ensureLightbox() {
+  let box = document.getElementById('lightbox');
+  if (box) return box;
+
+  const chevL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
+  const chevR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>';
+
+  box = document.createElement('div');
+  box.id = 'lightbox';
+  box.className = 'lightbox';
+  box.hidden = true;
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', 'Fotos del producto');
+  box.innerHTML = `
+    <div id="lightbox-track" class="lightbox-track"></div>
+    <button type="button" class="lightbox-close" aria-label="Cerrar">&times;</button>
+    <button type="button" id="lightbox-prev" class="lightbox-arrow prev" aria-label="Foto anterior">${chevL}</button>
+    <button type="button" id="lightbox-next" class="lightbox-arrow next" aria-label="Foto siguiente">${chevR}</button>
+    <span id="lightbox-count" class="lightbox-count"></span>
+  `;
+  document.body.appendChild(box);
+
+  box.querySelector('#lightbox-track').addEventListener('scroll', syncLightbox, { passive: true });
+  box.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+  box.querySelector('#lightbox-prev').addEventListener('click', () => goToLightboxImage(lightboxIndex - 1));
+  box.querySelector('#lightbox-next').addEventListener('click', () => goToLightboxImage(lightboxIndex + 1));
+
+  return box;
+}
+
+function goToLightboxImage(index, instant = false) {
+  const track = document.getElementById('lightbox-track');
+  const target = Math.max(0, Math.min(modalImages.length - 1, index));
+  track.scrollTo({ left: target * track.clientWidth, behavior: instant ? 'auto' : 'smooth' });
+}
+
+function syncLightbox() {
+  const track = document.getElementById('lightbox-track');
+  if (!track || !track.clientWidth) return;
+
+  lightboxIndex = Math.max(0, Math.min(modalImages.length - 1, Math.round(track.scrollLeft / track.clientWidth)));
+  document.getElementById('lightbox-count').textContent = `${lightboxIndex + 1} / ${modalImages.length}`;
+  document.getElementById('lightbox-prev').disabled = lightboxIndex === 0;
+  document.getElementById('lightbox-next').disabled = lightboxIndex === modalImages.length - 1;
+}
+
+function openLightbox(index) {
+  if (modalImages.length === 0) return;
+
+  const box = ensureLightbox();
+  const multiple = modalImages.length > 1;
+  const name = currentModalProduct ? currentModalProduct.name.replace(/"/g, '&quot;') : '';
+
+  document.getElementById('lightbox-track').innerHTML = modalImages
+    .map((url) => `<img class="lightbox-slide" src="${url}" alt="${name}" draggable="false">`)
+    .join('');
+  document.getElementById('lightbox-prev').hidden = !multiple;
+  document.getElementById('lightbox-next').hidden = !multiple;
+  document.getElementById('lightbox-count').hidden = !multiple;
+
+  box.hidden = false;
+  lightboxIndex = index;
+  goToLightboxImage(index, true);
+  syncLightbox();
+}
+
+function isLightboxOpen() {
+  const box = document.getElementById('lightbox');
+  return !!box && !box.hidden;
+}
+
+function closeLightbox() {
+  const box = document.getElementById('lightbox');
+  if (!box || box.hidden) return;
+
+  box.hidden = true;
+  goToModalImage(lightboxIndex, true);
+}
+
 function closeModal() {
   document.getElementById('product-modal').classList.remove('open');
   if (!document.getElementById('cart-modal').classList.contains('open')) {
@@ -365,6 +450,11 @@ function setupModal() {
   document.querySelector('#product-modal .modal-close').addEventListener('click', closeModal);
 
   document.getElementById('modal-track').addEventListener('scroll', syncModalIndex, { passive: true });
+
+  document.getElementById('modal-track').addEventListener('click', (e) => {
+    if (e.target.classList.contains('modal-slide')) openLightbox(modalIndex);
+  });
+  document.getElementById('modal-expand').addEventListener('click', () => openLightbox(modalIndex));
   document.getElementById('modal-prev').addEventListener('click', () => goToModalImage(modalIndex - 1));
   document.getElementById('modal-next').addEventListener('click', () => goToModalImage(modalIndex + 1));
 
@@ -581,13 +671,22 @@ function closeMobileMenu() {
 function setupKeyboardClose() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      if (document.getElementById('product-modal').classList.contains('open')) {
-        goToModalImage(modalIndex + (e.key === 'ArrowRight' ? 1 : -1));
+      const step = e.key === 'ArrowRight' ? 1 : -1;
+      if (isLightboxOpen()) {
+        goToLightboxImage(lightboxIndex + step);
+      } else if (document.getElementById('product-modal').classList.contains('open')) {
+        goToModalImage(modalIndex + step);
       }
       return;
     }
 
     if (e.key !== 'Escape') return;
+
+    if (isLightboxOpen()) {
+      closeLightbox();
+      return;
+    }
+
     closeModal();
     closeCart();
     closeMobileMenu();

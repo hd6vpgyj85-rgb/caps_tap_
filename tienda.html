@@ -988,6 +988,157 @@
     margin-top:12px;
   }
 
+  /* MODAL PRODUCTO RESPONSIVE + LIGHTBOX */
+  #product-modal .modal-card{
+    display:flex;
+    flex-direction:column;
+    overflow:hidden;
+    padding:0;
+    max-height:92vh;
+    max-height:92dvh;
+  }
+
+  .modal-scroll{
+    flex:1 1 auto;
+    min-height:0;
+    overflow-y:auto;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+    padding-bottom:16px;
+  }
+
+  .modal-scroll::-webkit-scrollbar{display:none;}
+
+  .modal-footer{
+    flex:0 0 auto;
+    padding:12px 18px calc(14px + env(safe-area-inset-bottom));
+    background:var(--bg-soft);
+    border-top:1px solid var(--border);
+  }
+
+  .modal-footer .modal-actions{margin-bottom:0; gap:8px;}
+
+  .modal-footer .btn-add-cart, .modal-footer .btn-whatsapp-big{padding:12px 20px;}
+
+  .modal-media{max-height:46vh; max-height:46dvh;}
+
+  .modal-slide{cursor:zoom-in;}
+
+  .modal-expand{
+    position:absolute;
+    bottom:12px;
+    left:12px;
+    width:32px;
+    height:32px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.6);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2;
+  }
+
+  .modal-expand svg{width:16px; height:16px;}
+
+  .modal-expand[hidden]{display:none;}
+
+  .lightbox{
+    position:fixed;
+    inset:0;
+    z-index:500;
+    background:#000;
+  }
+
+  .lightbox[hidden]{display:none;}
+
+  .lightbox-track{
+    display:flex;
+    width:100%;
+    height:100%;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scroll-snap-type:x mandatory;
+    overscroll-behavior:contain;
+    touch-action:pan-x;
+    scrollbar-width:none;
+    -ms-overflow-style:none;
+  }
+
+  .lightbox-track::-webkit-scrollbar{display:none;}
+
+  .lightbox-slide{
+    flex:0 0 100%;
+    width:100%;
+    height:100%;
+    object-fit:contain;
+    scroll-snap-align:center;
+    scroll-snap-stop:always;
+    padding:calc(64px + env(safe-area-inset-top)) 0 calc(64px + env(safe-area-inset-bottom));
+    user-select:none;
+    -webkit-user-drag:none;
+  }
+
+  .lightbox-close{
+    position:absolute;
+    top:calc(14px + env(safe-area-inset-top));
+    right:14px;
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background:rgba(255,255,255,0.14);
+    color:#fff;
+    font-size:1.5rem;
+    line-height:1;
+    z-index:2;
+  }
+
+  .lightbox-arrow{
+    position:absolute;
+    top:50%;
+    transform:translateY(-50%);
+    width:46px;
+    height:46px;
+    border-radius:50%;
+    border:none;
+    background:rgba(255,255,255,0.14);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:2;
+  }
+
+  .lightbox-arrow svg{width:22px; height:22px;}
+
+  .lightbox-arrow.prev{left:12px;}
+
+  .lightbox-arrow.next{right:12px;}
+
+  .lightbox-arrow:disabled{opacity:.25;}
+
+  .lightbox-arrow[hidden]{display:none;}
+
+  .lightbox-count{
+    position:absolute;
+    bottom:calc(20px + env(safe-area-inset-bottom));
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(255,255,255,0.14);
+    color:#fff;
+    font-size:0.8rem;
+    font-weight:600;
+    padding:5px 14px;
+    border-radius:999px;
+    z-index:2;
+  }
+
+  .lightbox-count[hidden]{display:none;}
+
   @media (prefers-reduced-motion: reduce){
     *, *::before, *::after{
       animation-duration:.01ms !important;
@@ -1079,11 +1230,13 @@
   <div class="modal-backdrop"></div>
   <div class="modal-card">
     <button class="modal-close" aria-label="Cerrar">&times;</button>
+    <div class="modal-scroll">
     <div id="modal-media" class="modal-media">
       <div id="modal-track" class="modal-track"></div>
       <button type="button" id="modal-prev" class="modal-arrow prev" aria-label="Foto anterior" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button type="button" id="modal-next" class="modal-arrow next" aria-label="Foto siguiente" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
       <span id="modal-count" class="modal-count" hidden></span>
+      <button type="button" id="modal-expand" class="modal-expand" aria-label="Ver foto completa" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
     <div id="modal-thumbs" class="modal-thumbs" hidden></div>
     <div class="modal-body">
@@ -1093,6 +1246,9 @@
       <p id="modal-desc"></p>
       <div id="modal-sizes" class="modal-sizes" hidden></div>
       <p id="modal-note" class="modal-note" hidden></p>
+    </div>
+    </div>
+    <div class="modal-footer">
       <div class="modal-actions">
         <button id="modal-add-cart" class="btn-add-cart" type="button">Agregar al carrito</button>
         <a id="modal-whatsapp-btn" class="btn-whatsapp-big btn-block" href="#" target="_blank" rel="noopener">
