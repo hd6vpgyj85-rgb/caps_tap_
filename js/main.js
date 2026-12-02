@@ -1,7 +1,7 @@
 let usingSampleCategories = false;
 let currentCategories = [];
 
-const PREVIEW_COUNT = 3;
+const FEATURED_LIMIT = 10;
 
 document.addEventListener('DOMContentLoaded', init);
 
@@ -15,7 +15,7 @@ async function init() {
   setupHeaderScroll();
   setupReveal();
 
-  renderSkeletons(document.getElementById('category-grid'), 3);
+  setupFeaturedCarousel();
 
   await loadCategories();
   await loadShowcase();
@@ -54,50 +54,82 @@ async function loadShowcase() {
     products = (!error && data) ? data : [];
   }
 
-  const entries = currentCategories.map((cat, index) => {
-    const items = products.filter((p) => p.category_id === cat.id);
-    const featured = items.filter((p) => p.featured);
-    const rest = items.filter((p) => !p.featured);
-    return {
-      cat,
-      index,
-      total: items.length,
-      featuredCount: featured.length,
-      preview: featured.concat(rest).slice(0, PREVIEW_COUNT),
-    };
-  });
-
-  entries.sort((a, b) => (b.featuredCount - a.featuredCount) || (a.index - b.index));
-
-  renderShowcase(entries);
+  renderFeatured(products);
+  renderCategoryTiles(products);
 }
 
-function buildMiniProduct(product, categoryName) {
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.className = 'mini-product';
-  btn.setAttribute('aria-label', `Ver ${product.name}`);
+function renderFeatured(products) {
+  const section = document.getElementById('destacados');
+  const track = document.getElementById('featured-track');
 
-  const cover = getProductImages(product)[0] || '';
-  const sale = hasSalePrice(product);
-  const pct = sale ? Math.round((1 - Number(product.price) / Number(product.compare_at_price)) * 100) : 0;
-  const tag = isSoldOut(product)
-    ? '<span class="mini-tag soldout">Agotado</span>'
-    : (sale ? `<span class="mini-tag">-${pct}%</span>` : '');
+  const featured = products.filter((p) => p.featured);
+  const items = (featured.length ? featured : products).slice(0, FEATURED_LIMIT);
 
-  const name = document.createElement('span');
-  name.className = 'mini-name';
-  name.textContent = product.name;
+  if (items.length === 0) {
+    section.hidden = true;
+    return;
+  }
 
-  const price = document.createElement('span');
-  price.className = 'mini-price';
-  price.textContent = formatMoney(product.price);
+  track.innerHTML = '';
+  items.forEach((p) => track.appendChild(buildProductCard(p, categoryNameForId(p.category_id))));
+  section.hidden = false;
+  track.scrollLeft = 0;
+  updateFeaturedControls();
+}
+
+function setupFeaturedCarousel() {
+  const track = document.getElementById('featured-track');
+  const prev = document.querySelector('.featured-arrow.prev');
+  const next = document.querySelector('.featured-arrow.next');
+
+  track.addEventListener('scroll', updateFeaturedControls, { passive: true });
+  window.addEventListener('resize', updateFeaturedControls);
+
+  const step = () => Math.max(track.clientWidth * 0.8, 200);
+  prev.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+  next.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+}
+
+function updateFeaturedControls() {
+  const track = document.getElementById('featured-track');
+  const bar = document.getElementById('featured-progress');
+  const prev = document.querySelector('.featured-arrow.prev');
+  const next = document.querySelector('.featured-arrow.next');
+  if (!track || !bar) return;
+
+  const max = track.scrollWidth - track.clientWidth;
+  const visible = track.scrollWidth > 0 ? Math.min(1, track.clientWidth / track.scrollWidth) : 1;
+  const ratio = max > 0 ? track.scrollLeft / max : 0;
+
+  bar.style.width = `${Math.max(visible * 100, 12)}%`;
+  bar.style.left = `${ratio * (100 - parseFloat(bar.style.width))}%`;
+
+  prev.disabled = track.scrollLeft <= 4;
+  next.disabled = max <= 4 || track.scrollLeft >= max - 4;
+}
+
+function buildCategoryTile(href, name, meta, cover) {
+  const tile = document.createElement('a');
+  tile.className = 'cat-tile';
+  tile.href = href;
 
   const img = document.createElement('div');
-  img.className = 'mini-img' + (cover ? '' : ' no-image');
-  img.innerHTML = `<div class="product-img-bg"></div>${tag}`;
+  img.className = 'cat-tile-img' + (cover ? '' : ' no-image');
+  img.innerHTML = '<div class="product-img-bg"></div>';
 
-  btn.append(img, name, price);
+  const title = document.createElement('span');
+  title.className = 'cat-tile-name';
+  title.textContent = name;
+
+  const sub = document.createElement('span');
+  sub.className = 'cat-tile-meta';
+  sub.textContent = meta;
+
+  const btn = document.createElement('span');
+  btn.className = 'cat-tile-btn';
+  btn.textContent = 'Explorar';
+
+  tile.append(img, title, sub, btn);
 
   if (cover) {
     const bg = img.querySelector('.product-img-bg');
@@ -110,53 +142,44 @@ function buildMiniProduct(product, categoryName) {
     probe.src = cover;
   }
 
-  btn.addEventListener('click', () => openModal(product, categoryName));
-
-  return btn;
+  observeReveal(tile);
+  return tile;
 }
 
-function renderShowcase(entries) {
+function renderCategoryTiles(products) {
   const grid = document.getElementById('category-grid');
   grid.innerHTML = '';
 
-  if (entries.length === 0) {
+  if (currentCategories.length === 0) {
     grid.innerHTML = '<p class="cat-empty">Estamos preparando la tienda. Vuelve muy pronto.</p>';
     return;
   }
 
-  entries.forEach(({ cat, total, preview }) => {
-    const card = document.createElement('article');
-    card.className = 'cat-card';
+  const coverOf = (list) => {
+    const withImage = list.find((p) => getProductImages(p).length > 0);
+    return withImage ? getProductImages(withImage)[0] : '';
+  };
 
-    const head = document.createElement('a');
-    head.className = 'cat-card-head';
-    head.href = categoryUrl(cat);
+  const entries = currentCategories.map((cat, index) => {
+    const items = products.filter((p) => p.category_id === cat.id);
+    const featured = items.filter((p) => p.featured);
+    return {
+      cat,
+      index,
+      total: items.length,
+      featuredCount: featured.length,
+      cover: coverOf(featured.concat(items)),
+    };
+  });
 
-    const title = document.createElement('h3');
-    title.textContent = cat.name;
+  entries.sort((a, b) => (b.featuredCount - a.featuredCount) || (a.index - b.index));
 
-    const meta = document.createElement('span');
-    meta.className = 'cat-card-meta';
-    meta.textContent = total === 0
-      ? 'Muy pronto'
-      : `${total} ${total === 1 ? 'producto' : 'productos'} · Ver todo →`;
+  const allFeatured = products.filter((p) => p.featured);
+  const countLabel = (n) => (n === 0 ? 'Muy pronto' : `${n} ${n === 1 ? 'producto' : 'productos'}`);
 
-    head.append(title, meta);
-    card.appendChild(head);
+  grid.appendChild(buildCategoryTile('tienda.html', 'Todo lo disponible', countLabel(products.length), coverOf(allFeatured.concat(products))));
 
-    if (preview.length === 0) {
-      const empty = document.createElement('p');
-      empty.className = 'cat-empty';
-      empty.textContent = 'Estamos preparando esta categoría.';
-      card.appendChild(empty);
-    } else {
-      const row = document.createElement('div');
-      row.className = 'cat-preview';
-      preview.forEach((p) => row.appendChild(buildMiniProduct(p, cat.name)));
-      card.appendChild(row);
-    }
-
-    observeReveal(card);
-    grid.appendChild(card);
+  entries.forEach(({ cat, total, cover }) => {
+    grid.appendChild(buildCategoryTile(categoryUrl(cat), cat.name, countLabel(total), cover));
   });
 }

@@ -320,118 +320,160 @@
     margin-bottom:22px;
   }
 
-  /* CATEGORY SHOWCASE */
-  .category-showcase{
-    display:grid;
-    grid-template-columns:1fr;
-    gap:18px;
-  }
+  /* FEATURED CAROUSEL */
+  .featured-section{padding-bottom:8px;}
 
-  .cat-card{
-    background:var(--card);
-    border:1px solid var(--border);
-    border-radius:22px;
-    padding:26px 16px 20px;
-    transition:border-color .2s ease;
-  }
+  .featured-section[hidden]{display:none;}
 
-  .cat-card:hover{border-color:rgba(201,168,118,0.5);}
-
-  .cat-card-head{
-    display:block;
+  .eyebrow{
     text-align:center;
-    margin-bottom:20px;
+    color:var(--gold);
+    font-size:0.74rem;
+    font-weight:600;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    margin-bottom:8px;
   }
 
-  .cat-card-head h3{
-    font-size:1.7rem;
-    color:var(--gold-light);
-    margin-bottom:4px;
-  }
+  .featured-section h2{margin-bottom:16px;}
 
-  .cat-card-meta{
-    color:var(--text-muted);
-    font-size:0.85rem;
-    font-weight:500;
-    transition:color .2s ease, letter-spacing .2s ease;
-  }
+  .featured-wrap{position:relative;}
 
-  .cat-card-head:hover .cat-card-meta{color:var(--gold-light); letter-spacing:0.03em;}
-
-  .cat-preview{
+  .featured-track{
     display:flex;
+    gap:14px;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-padding:0 20px;
+    padding:4px 20px 6px;
+    margin:0 -20px;
+    touch-action:pan-x pan-y;
+    -webkit-overflow-scrolling:touch;
+  }
+
+  .featured-track .product-card,
+  .featured-track .skeleton-card{
+    flex:0 0 calc((100% - 14px) / 2 - 16px);
+    scroll-snap-align:start;
+  }
+
+  .featured-bar{
+    position:relative;
+    height:2px;
+    background:var(--border);
+    border-radius:2px;
+    margin:18px auto 0;
+    max-width:260px;
+  }
+
+  .featured-bar span{
+    position:absolute;
+    top:0;
+    left:0;
+    height:100%;
+    width:30%;
+    background:var(--gold);
+    border-radius:2px;
+  }
+
+  .featured-arrow{
+    display:none;
+    position:absolute;
+    top:38%;
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:rgba(21,21,21,0.92);
+    color:var(--gold-light);
+    align-items:center;
     justify-content:center;
-    align-items:flex-start;
-    gap:10px;
+    z-index:2;
+    transition:border-color .2s, opacity .2s;
   }
 
-  .mini-img.no-image::after{font-size:0.7rem; text-align:center;}
+  .featured-arrow:hover{border-color:var(--gold);}
 
-  .mini-product{
-    flex:0 1 calc((100% - 20px) / 3);
-    min-width:0;
-    background:none;
-    border:none;
-    padding:0;
-    color:var(--text);
-    text-align:left;
+  .featured-arrow.prev{left:-8px;}
+
+  .featured-arrow.next{right:-8px;}
+
+  .featured-arrow[disabled]{opacity:0; pointer-events:none;}
+
+  .featured-arrow svg{width:18px; height:18px;}
+
+  /* CATEGORY TILES */
+  .category-showcase{
+    display:flex;
+    flex-wrap:wrap;
+    justify-content:center;
+    gap:22px 14px;
   }
 
-  .mini-img{
+  .cat-tile{display:block; text-align:center; flex:0 0 calc((100% - 14px) / 2);}
+
+  .cat-tile-img{
     position:relative;
     width:100%;
     aspect-ratio:1/1;
-    border-radius:14px;
+    border-radius:var(--radius);
     overflow:hidden;
     background:#0f0f11;
     border:1px solid var(--border);
     transition:border-color .2s ease;
   }
 
-  .mini-product:hover .mini-img{border-color:var(--gold);}
+  .cat-tile:hover .cat-tile-img{border-color:var(--gold);}
 
-  .mini-product:hover .product-img-bg{transform:scale(1.06);}
+  .cat-tile:hover .product-img-bg{transform:scale(1.06);}
 
-  .mini-tag{
-    position:absolute;
-    top:6px;
-    right:6px;
-    background:var(--danger);
-    color:#fff;
-    font-size:0.6rem;
+  .cat-tile-img.no-image::after{font-size:1rem;}
+
+  .cat-tile-name{
+    display:block;
+    margin-top:12px;
+    font-family:'Playfair Display', serif;
+    font-size:1.2rem;
     font-weight:700;
-    padding:2px 7px;
-    border-radius:999px;
+    color:var(--gold-light);
   }
 
-  .mini-tag.soldout{background:#3a3a3a;}
-
-  .mini-name{
-    display:-webkit-box;
-    -webkit-line-clamp:2;
-    -webkit-box-orient:vertical;
-    overflow:hidden;
-    margin-top:8px;
+  .cat-tile-meta{
+    display:block;
+    margin-top:2px;
+    color:var(--text-muted);
     font-size:0.8rem;
-    font-weight:600;
-    line-height:1.25;
   }
 
-  .mini-price{display:block; margin-top:3px; color:var(--gold); font-size:0.8rem; font-weight:700;}
+  .cat-tile-btn{
+    display:block;
+    margin-top:12px;
+    padding:11px 0;
+    border:1px solid var(--gold);
+    border-radius:999px;
+    color:var(--gold-light);
+    font-size:0.82rem;
+    font-weight:600;
+    letter-spacing:0.12em;
+    text-transform:uppercase;
+    transition:background .2s, color .2s;
+  }
+
+  .cat-tile:hover .cat-tile-btn{background:var(--gold); color:#15130d;}
 
   .cat-empty{
+    grid-column:1 / -1;
     color:var(--text-muted);
     font-size:0.88rem;
     text-align:center;
-    padding:6px 0 4px;
   }
 
   @media (min-width:760px){
-    .category-showcase{grid-template-columns:repeat(2, 1fr);}
-  }
-
-  @media (min-width:1100px){
-    .category-showcase{grid-template-columns:repeat(3, 1fr);}
+    .featured-track .product-card,
+    .featured-track .skeleton-card{flex-basis:calc((100% - 42px) / 4 - 4px);}
+    .featured-arrow{display:flex;}
+    .category-showcase{gap:28px 20px;}
+    .cat-tile{flex-basis:calc((100% - 60px) / 4);}
   }
 
   /* PRODUCT GRID */
@@ -1357,11 +1399,22 @@
   </div>
 </section>
 
+<section id="destacados" class="section featured-section" hidden>
+  <p class="eyebrow" data-reveal>Lo más destacado</p>
+  <h2 data-reveal>Destacados</h2>
+  <div class="featured-wrap">
+    <button type="button" class="featured-arrow prev" aria-label="Anterior" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="featured-track" class="featured-track"></div>
+    <button type="button" class="featured-arrow next" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <div class="featured-bar" aria-hidden="true"><span id="featured-progress"></span></div>
+  <a class="section-link" href="tienda.html">Ver todo</a>
+</section>
+
 <section id="categorias" class="section">
-  <h2 data-reveal>Categorías</h2>
-  <p class="section-sub">Un vistazo a lo más destacado de cada una.</p>
+  <p class="eyebrow" data-reveal>Explora</p>
+  <h2 data-reveal>Compra por categoría</h2>
   <div id="category-grid" class="category-showcase"></div>
-  <a class="section-link" href="tienda.html">Ver toda la tienda</a>
 </section>
 
 <section class="contact-cta">
