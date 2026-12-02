@@ -320,6 +320,80 @@
     margin-bottom:22px;
   }
 
+
+  .quick-section{padding-bottom:8px;}
+
+  .quick-grid{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:14px;
+  }
+
+  .quick-card{
+    position:relative;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    min-height:132px;
+    padding:20px;
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    overflow:hidden;
+    background:#0f0f11;
+    text-align:center;
+    transition:border-color .2s ease, transform .15s ease;
+  }
+
+  .quick-card-bg{
+    position:absolute;
+    inset:0;
+    background-size:cover;
+    background-position:center;
+    opacity:0;
+    transform:scale(1.02);
+    transition:opacity .5s ease, transform .6s ease;
+  }
+
+  .quick-card-bg.loaded{opacity:1;}
+
+  .quick-card::after{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(180deg, rgba(10,10,10,0.45), rgba(10,10,10,0.78));
+    pointer-events:none;
+  }
+
+  .quick-card-name, .quick-card-meta{position:relative; z-index:1;}
+
+  .quick-card-name{
+    font-family:'Playfair Display', serif;
+    font-size:1.75rem;
+    font-weight:700;
+    color:var(--gold-light);
+    text-shadow:0 2px 12px rgba(0,0,0,0.6);
+  }
+
+  .quick-card-meta{
+    margin-top:4px;
+    color:#d8d4cb;
+    font-size:0.8rem;
+    font-weight:500;
+    letter-spacing:0.06em;
+  }
+
+  .quick-card:hover{border-color:var(--gold);}
+
+  .quick-card:hover .quick-card-bg{transform:scale(1.07);}
+
+  .quick-card:active{transform:scale(.98);}
+
+  @media (min-width:760px){
+    .quick-grid{grid-template-columns:repeat(2, 1fr); gap:18px;}
+    .quick-card{min-height:170px;}
+  }
+
   /* FEATURED CAROUSEL */
   .featured-section{padding-bottom:8px;}
 
@@ -1569,7 +1643,7 @@
     <h1>CAPS TAP</h1>
     <p class="tagline">más que un accesorio</p>
     <p class="hero-desc">Gorras, playeras, hoodies y crocs con actitud propia.</p>
-    <a class="btn-primary" href="#categorias">Ver colección</a>
+    <a class="btn-primary" href="#accesos">Ver colección</a>
   </div>
 </section>
 
@@ -1579,6 +1653,14 @@
     <div class="marquee-group"><span class="marquee-item">Gorras</span><span class="marquee-item">Playeras</span><span class="marquee-item">Hoodies</span><span class="marquee-item">Crocs</span><span class="marquee-item">Pedidos por WhatsApp</span><span class="marquee-item">Gorras</span><span class="marquee-item">Playeras</span><span class="marquee-item">Hoodies</span><span class="marquee-item">Crocs</span><span class="marquee-item">Pedidos por WhatsApp</span></div>
   </div>
 </div>
+
+<section id="accesos" class="section quick-section">
+  <p class="eyebrow" data-reveal>Elige tu estilo</p>
+  <h2 data-reveal>Compra por categoría</h2>
+  <div id="quick-grid" class="quick-grid"></div>
+</section>
+
+<div class="divider" aria-hidden="true"><span></span></div>
 
 <section id="destacados" class="section featured-section" hidden>
   <p class="eyebrow" data-reveal>Lo más destacado</p>

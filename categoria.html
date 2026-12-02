@@ -1445,6 +1445,14 @@
     .reveal{opacity:1; transform:none;}
   }
 
+  @media (max-width:599px){
+    .product-grid{grid-template-columns:1fr; gap:20px;}
+    .product-info{padding:16px 18px 20px;}
+    .product-info h3{font-size:1.1rem;}
+    .product-price{font-size:1.05rem;}
+    .skeleton-card{max-width:none;}
+  }
+
   @media (min-width:600px){
     .product-grid{grid-template-columns:repeat(3, 1fr);}
   }

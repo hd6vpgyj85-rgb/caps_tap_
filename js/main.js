@@ -25,6 +25,7 @@ async function init() {
   setupFeaturedCarousel();
 
   await loadCategories();
+  renderQuickCategories(null);
   await loadShowcase();
 }
 
@@ -75,8 +76,54 @@ async function loadShowcase() {
     products = (!error && data) ? data : [];
   }
 
+  renderQuickCategories(products);
   renderFeatured(products);
   renderCategoryTiles(products);
+}
+
+function renderQuickCategories(products) {
+  const grid = document.getElementById('quick-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const known = Array.isArray(products);
+  const list = known ? products : [];
+
+  currentCategories.forEach((cat) => {
+    const items = list.filter((p) => p.category_id === cat.id);
+    const featured = items.filter((p) => p.featured);
+    const withImage = featured.concat(items).find((p) => getProductImages(p).length > 0);
+    const cover = withImage ? getProductImages(withImage)[0] : '';
+
+    const card = document.createElement('a');
+    card.className = 'quick-card';
+    card.href = categoryUrl(cat);
+
+    const bg = document.createElement('span');
+    bg.className = 'quick-card-bg';
+
+    const name = document.createElement('span');
+    name.className = 'quick-card-name';
+    name.textContent = cat.name;
+
+    const meta = document.createElement('span');
+    meta.className = 'quick-card-meta';
+    meta.textContent = !known ? '\u00a0' : items.length === 0 ? 'Muy pronto' : `${items.length} ${items.length === 1 ? 'producto' : 'productos'} · Ver todo`;
+
+    card.append(bg, name, meta);
+
+    if (cover) {
+      const probe = new Image();
+      probe.onload = () => {
+        bg.style.backgroundImage = `url('${cover}')`;
+        bg.classList.add('loaded');
+      };
+      probe.src = cover;
+    }
+
+    observeReveal(card);
+    grid.appendChild(card);
+  });
 }
 
 function renderFeatured(products) {
