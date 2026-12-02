@@ -1445,23 +1445,13 @@
   .marquee-item{
     display:inline-flex;
     align-items:center;
-    gap:22px;
-    padding-right:22px;
+    padding-right:48px;
     color:var(--gold-light);
     font-size:0.78rem;
     font-weight:600;
     letter-spacing:0.22em;
     text-transform:uppercase;
     white-space:nowrap;
-  }
-
-  .marquee-item::after{
-    content:'';
-    width:6px;
-    height:6px;
-    background:var(--gold);
-    transform:rotate(45deg);
-    opacity:.7;
   }
 
   @keyframes marquee{to{transform:translateX(-50%);}}
