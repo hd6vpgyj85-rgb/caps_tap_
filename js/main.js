@@ -2,6 +2,15 @@ let usingSampleCategories = false;
 let currentCategories = [];
 let currentModalProduct = null;
 
+const SUPABASE_TIMEOUT_MS = 2500;
+
+function withTimeout(builder, ms = SUPABASE_TIMEOUT_MS) {
+  return Promise.race([
+    Promise.resolve(builder),
+    new Promise((resolve) => setTimeout(() => resolve({ data: null, error: { message: 'timeout' } }), ms)),
+  ]);
+}
+
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
@@ -100,10 +109,9 @@ function setupDraggableWhatsApp() {
 /* ---------- CATEGORÍAS ---------- */
 
 async function loadCategories() {
-  const { data, error } = await supabaseClient
-    .from('categories')
-    .select('*')
-    .order('sort_order', { ascending: true });
+  const { data, error } = await withTimeout(
+    supabaseClient.from('categories').select('*').order('sort_order', { ascending: true })
+  );
 
   if (!error && data && data.length > 0) {
     usingSampleCategories = false;
@@ -178,12 +186,14 @@ async function selectCategory(cat, btnEl) {
   if (usingSampleCategories) {
     items = SAMPLE_PRODUCTS.filter((p) => p.category_id === cat.id && p.in_stock);
   } else {
-    const { data, error } = await supabaseClient
-      .from('products')
-      .select('*')
-      .eq('category_id', cat.id)
-      .eq('in_stock', true)
-      .order('sort_order', { ascending: true });
+    const { data, error } = await withTimeout(
+      supabaseClient
+        .from('products')
+        .select('*')
+        .eq('category_id', cat.id)
+        .eq('in_stock', true)
+        .order('sort_order', { ascending: true })
+    );
     items = (!error && data) ? data : [];
   }
 
@@ -238,13 +248,15 @@ async function loadFeatured() {
   if (usingSampleCategories) {
     items = SAMPLE_PRODUCTS.filter((p) => p.featured && p.in_stock);
   } else {
-    const { data, error } = await supabaseClient
-      .from('products')
-      .select('*')
-      .eq('featured', true)
-      .eq('in_stock', true)
-      .order('sort_order', { ascending: true })
-      .limit(8);
+    const { data, error } = await withTimeout(
+      supabaseClient
+        .from('products')
+        .select('*')
+        .eq('featured', true)
+        .eq('in_stock', true)
+        .order('sort_order', { ascending: true })
+        .limit(8)
+    );
     items = (!error && data) ? data : [];
   }
 
@@ -299,12 +311,14 @@ async function performSearch(term) {
     const lower = term.toLowerCase();
     items = SAMPLE_PRODUCTS.filter((p) => p.in_stock && p.name.toLowerCase().includes(lower));
   } else {
-    const { data, error } = await supabaseClient
-      .from('products')
-      .select('*')
-      .eq('in_stock', true)
-      .ilike('name', `%${term}%`)
-      .order('sort_order', { ascending: true });
+    const { data, error } = await withTimeout(
+      supabaseClient
+        .from('products')
+        .select('*')
+        .eq('in_stock', true)
+        .ilike('name', `%${term}%`)
+        .order('sort_order', { ascending: true })
+    );
     items = (!error && data) ? data : [];
   }
 
