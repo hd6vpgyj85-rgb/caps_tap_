@@ -33,30 +33,31 @@ Así el panel pedirá correo y contraseña reales, y los cambios sí se guardan 
 ## 1. Crear proyecto en Supabase (gratis)
 
 1. Entra a [supabase.com](https://supabase.com) y crea un proyecto nuevo.
-2. Ve a **SQL Editor** → pega el contenido de `supabase/schema.sql`.
-3. Antes de ejecutarlo, reemplaza **todas** las apariciones de `TU-CORREO-ADMIN@EJEMPLO.COM` por el correo con el que vas a entrar al panel admin.
-4. Ejecuta el script. Esto crea:
+2. Ve a **SQL Editor** → pega el contenido de `supabase/schema.sql` tal cual (ya trae el correo admin `capstap02@gmail.com`).
+3. Ejecuta el script. Esto crea:
    - Tablas `categories` y `products`
-   - Políticas de seguridad (RLS): lectura pública, escritura solo para tu correo admin
+   - Políticas de seguridad (RLS): lectura pública, escritura solo para `capstap02@gmail.com`
    - Bucket público `products` para las imágenes
    - 4 categorías iniciales: Gorras, Playeras, Hoodies, Crocs
 
 ## 2. Crear tu usuario admin
 
-En Supabase: **Authentication → Users → Add user**, crea el usuario con el mismo correo que pusiste en el script y una contraseña. Ese es el único correo que podrá entrar a `admin.html`.
+En Supabase: **Authentication → Users → Add user**, crea el usuario con el correo `capstap02@gmail.com` y la contraseña que quieras usar para entrar a `admin.html`.
 
 ## 3. Configurar el sitio
 
-Edita `js/config.js`:
+`js/config.js` ya trae tu correo configurado. Solo falta completar la URL y la llave de tu proyecto:
 
 ```js
 const SUPABASE_URL = "https://TU-PROYECTO.supabase.co"; // Project Settings → API
 const SUPABASE_ANON_KEY = "..."; // Project Settings → API → anon public key
-const ADMIN_EMAIL = "tucorreo@ejemplo.com"; // el mismo del paso 2
+const ADMIN_EMAIL = "capstap02@gmail.com"; // ya configurado
 const WHATSAPP_NUMBER = "529621067350"; // ya configurado
-const CONTACT_EMAIL = ""; // opcional, se muestra en el footer si lo llenas
+const CONTACT_EMAIL = "capstap02@gmail.com"; // ya configurado
 const DEMO_MODE = false; // ya con Supabase listo, desactiva el modo demo
 ```
+
+Reemplaza solo `SUPABASE_URL` y `SUPABASE_ANON_KEY` con los datos de **Project Settings → API** de tu proyecto, y cambia `DEMO_MODE` a `false`.
 
 ## 4. Subir a GitHub y publicar en Cloudflare Pages (gratis)
 

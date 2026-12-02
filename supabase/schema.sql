@@ -1,5 +1,5 @@
--- Antes de ejecutar: reemplaza TU-CORREO-ADMIN@EJEMPLO.COM por el correo
--- que usarás para iniciar sesión en el panel admin (el mismo de js/config.js).
+-- Correo admin ya configurado: capstap02@gmail.com (debe coincidir con
+-- ADMIN_EMAIL en js/config.js y con el usuario que crees en Authentication).
 
 create extension if not exists "pgcrypto";
 
@@ -32,12 +32,12 @@ create policy "Lectura publica categorias" on categories for select using (true)
 create policy "Lectura publica productos" on products for select using (true);
 
 create policy "Admin gestiona categorias" on categories for all
-  using (auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM')
-  with check (auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
+  using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
+  with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 create policy "Admin gestiona productos" on products for all
-  using (auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM')
-  with check (auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
+  using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
+  with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 insert into storage.buckets (id, name, public)
 values ('products', 'products', true)
@@ -47,13 +47,13 @@ create policy "Lectura publica imagenes" on storage.objects for select
   using (bucket_id = 'products');
 
 create policy "Admin sube imagenes" on storage.objects for insert
-  with check (bucket_id = 'products' and auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
+  with check (bucket_id = 'products' and auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 create policy "Admin actualiza imagenes" on storage.objects for update
-  using (bucket_id = 'products' and auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
+  using (bucket_id = 'products' and auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 create policy "Admin borra imagenes" on storage.objects for delete
-  using (bucket_id = 'products' and auth.jwt() ->> 'email' = 'TU-CORREO-ADMIN@EJEMPLO.COM');
+  using (bucket_id = 'products' and auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 insert into categories (name, slug, icon, sort_order) values
   ('Gorras', 'gorras', 'cap', 1),
