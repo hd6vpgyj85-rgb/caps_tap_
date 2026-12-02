@@ -4,14 +4,18 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 
 ## Estructura
 
-- `index.html` — sitio público (hero, destacados, categorías, búsqueda, carrito, contacto)
+- `index.html` — página principal (hero, categorías, destacados, carrito, contacto)
+- `tienda.html` — catálogo completo con buscador por nombre (todos los productos, sin filtrar por categoría)
 - `admin.html` — panel privado para administrar categorías y productos
 - `js/config.js` — credenciales y configuración (edítalo con tus datos)
-- `js/main.js` — lógica del sitio público
+- `js/shared.js` — lógica compartida entre `index.html` y `tienda.html` (carrito, modal de producto, menú, WhatsApp flotante)
+- `js/main.js` — lógica propia de la página principal (categorías, destacados)
+- `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
 - `js/admin.js` — lógica del panel admin
-- `js/icons.js` — íconos de categoría (SVG, sin emojis)
+- `js/icons.js` — íconos de categoría (SVG, sin emojis), usados en el panel admin
 - `js/sample-data.js` — categorías/productos de ejemplo (ver sección de abajo)
-- `supabase/schema.sql` — script para crear las tablas, políticas y bucket de imágenes
+- `supabase/schema.sql` — script para crear las tablas, políticas y bucket de imágenes (proyecto nuevo)
+- `supabase/add_multiple_images.sql` — migración para varias imágenes y precio de oferta (ver abajo)
 - `assets/logo.jpg` — logo del negocio
 
 ## Productos de ejemplo (mientras cargas los reales)
@@ -20,25 +24,24 @@ El sitio ya funciona tal cual lo descargaste, sin Supabase configurado: si no en
 
 ## Modo demo del panel admin
 
-Por default, `admin.html` abre **sin pedir contraseña** (modo demo) para que puedas enseñarle el panel a tu cliente antes de conectar Supabase. En ese modo los cambios que hagas (crear/editar/eliminar) solo viven en el navegador mientras no recargues la página — no se guardan de verdad.
-
-Cuando ya tengas Supabase conectado (pasos de abajo) y tu usuario admin creado, abre `js/config.js` y pon:
+`admin.html` puede abrir **sin pedir contraseña** (modo demo) para enseñarle el panel a tu cliente antes de conectar Supabase. En ese modo los cambios que hagas (crear/editar/eliminar) solo viven en el navegador mientras no recargues la página — no se guardan de verdad. Se activa/desactiva en `js/config.js`:
 
 ```js
-const DEMO_MODE = false;
+const DEMO_MODE = false; // true = admin sin login, false = pide correo y contraseña reales
 ```
-
-Así el panel pedirá correo y contraseña reales, y los cambios sí se guardan en Supabase.
 
 ## 1. Crear proyecto en Supabase (gratis)
 
+Si es un proyecto nuevo (sin tablas todavía):
+
 1. Entra a [supabase.com](https://supabase.com) y crea un proyecto nuevo.
-2. Ve a **SQL Editor** → pega el contenido de `supabase/schema.sql` tal cual (ya trae el correo admin `capstap02@gmail.com`).
-3. Ejecuta el script. Esto crea:
-   - Tablas `categories` y `products`
-   - Políticas de seguridad (RLS): lectura pública, escritura solo para `capstap02@gmail.com`
-   - Bucket público `products` para las imágenes
-   - 4 categorías iniciales: Gorras, Playeras, Hoodies, Crocs
+2. Ve a **SQL Editor** → pega el contenido de `supabase/schema.sql` tal cual (ya trae el correo admin `capstap02@gmail.com`) → ejecútalo.
+
+Esto crea las tablas `categories` y `products`, las políticas de seguridad (lectura pública, escritura solo para `capstap02@gmail.com`), el bucket `products` para imágenes, y 4 categorías iniciales (Gorras, Playeras, Hoodies, Crocs).
+
+### Si ya tenías el proyecto creado (tablas existentes)
+
+Corre también `supabase/add_multiple_images.sql` en el SQL Editor (una sola vez). Agrega la columna para varias imágenes por producto y el precio de oferta, sin tocar lo que ya tenías.
 
 ## 2. Crear tu usuario admin
 
@@ -50,39 +53,38 @@ En Supabase: **Authentication → Users → Add user**, crea el usuario con el c
 
 ```js
 const SUPABASE_URL = "https://TU-PROYECTO.supabase.co"; // Project Settings → API
-const SUPABASE_ANON_KEY = "..."; // Project Settings → API → anon public key
+const SUPABASE_ANON_KEY = "..."; // Project Settings → API → anon public key / publishable key
 const ADMIN_EMAIL = "capstap02@gmail.com"; // ya configurado
 const WHATSAPP_NUMBER = "529621067350"; // ya configurado
 const CONTACT_EMAIL = "capstap02@gmail.com"; // ya configurado
 const DEMO_MODE = false; // ya con Supabase listo, desactiva el modo demo
 ```
 
-Reemplaza solo `SUPABASE_URL` y `SUPABASE_ANON_KEY` con los datos de **Project Settings → API** de tu proyecto, y cambia `DEMO_MODE` a `false`.
-
-## 4. Subir a GitHub y publicar en Cloudflare Pages (gratis)
+## 4. Subir a GitHub y publicar en Cloudflare (gratis)
 
 1. Sube este proyecto a un repositorio de GitHub.
-2. En [Cloudflare Pages](https://pages.cloudflare.com), conecta el repositorio.
-3. Configuración de build:
-   - **Build command:** (vacío)
-   - **Build output directory:** `/`
-4. Despliega. Cloudflare te da un dominio `tu-proyecto.pages.dev`, y puedes conectar tu dominio propio gratis desde la misma pantalla.
+2. En Cloudflare, conecta el repositorio desde **Workers & Pages → Crear**.
+3. Deja el comando de compilación vacío (es un sitio estático, no necesita build).
+4. Despliega. Cada vez que subas cambios al repositorio, Cloudflare vuelve a publicar solo.
 
 ## 5. Usar el panel admin
 
-Entra a `tudominio.pages.dev/admin.html`. Con `DEMO_MODE = false`, inicia sesión con el correo y contraseña del paso 2. Desde ahí puedes:
+Entra a `tudominio/admin.html`. Con `DEMO_MODE = false`, inicia sesión con el correo y contraseña del paso 2. Desde ahí puedes:
 
 - Crear, editar y eliminar **categorías** (nombre, ícono, orden).
-- Crear, editar y eliminar **productos** (nombre, descripción, precio, categoría, imagen, destacado, disponibilidad).
-- Marcar un producto como **"Destacado"** para que aparezca en la sección "Destacados" de la página principal.
-
-Los productos se acomodan automáticamente según la categoría que el cliente toque en la página principal, en el menú desplegable (pantallas chicas) o en la búsqueda.
+- Crear, editar y eliminar **productos**:
+  - Varias **imágenes** por producto (la primera es la foto principal; se pueden agregar o quitar).
+  - **Precio normal** y, si quieres, un **precio "antes de oferta"** — si lo pones más alto que el precio normal, en la tienda se ve tachado junto con el % de descuento.
+  - Categoría, descripción, destacado, disponibilidad.
+- **Reordenar productos** con las flechas ▲▼ de la lista (no hay que escribir ningún número).
+- Marcar un producto como **"Destacado"** para que aparezca en esa sección de la página principal.
 
 ## Funciones del sitio público
 
-- **Menú desplegable** (ícono de hamburguesa, pantallas chicas): lista rápida de categorías.
-- **Búsqueda** (ícono de lupa): busca productos por nombre.
-- **Carrito** (ícono de bolsa): junta productos de interés; desde ahí se manda un solo mensaje de WhatsApp con todo el pedido y el total. También se puede agregar un producto directo desde su tarjeta (botón "+") o desde su ficha.
+- **Categorías** (debajo del hero, arriba de destacados): al tocar una se muestran sus productos.
+- **Menú desplegable** (ícono de hamburguesa, pantallas chicas): acceso rápido a las categorías.
+- **Buscar** (ícono de lupa): lleva a `tienda.html`, el catálogo completo con buscador por nombre — ahí se ven todos los productos sin excepción, no solo los de una categoría.
+- **Carrito** (ícono de bolsa): junta productos de interés desde su ficha; desde el carrito se manda un solo mensaje de WhatsApp con todo el pedido y el total.
 - **Ícono de usuario**: acceso directo al panel admin (`admin.html`).
 - **Botón flotante de WhatsApp**: aparece siempre en la esquina inferior derecha al cargar la página, y se puede arrastrar con el dedo o el mouse a donde estorbe menos.
 
