@@ -9,6 +9,8 @@ create table if not exists categories (
   slug text not null unique,
   icon text,
   image_url text,
+  image_original_url text,
+  image_crop jsonb,
   sort_order integer not null default 0,
   created_at timestamptz not null default now()
 );

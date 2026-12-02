@@ -52,7 +52,7 @@ Corre `supabase/fix_permissions.sql` (una sola vez) si el sitio sigue mostrando 
 
 Corre también `supabase/add_multiple_images.sql` en el SQL Editor (una sola vez). Agrega la columna para varias imágenes por producto y el precio de oferta, sin tocar lo que ya tenías.
 
-Corre también `supabase/add_category_images.sql` (una sola vez) para poder subir una imagen de portada a cada categoría desde el admin. Tamaño recomendado: 1500 × 600 px (horizontal, 5:2); el admin recorta al centro y comprime automáticamente. La imagen aparece en los botones de "Compra por categoría" y como banner en la página de cada categoría.
+Corre también `supabase/add_category_images.sql` (se puede correr de nuevo sin problema) para poder subir una imagen de portada a cada categoría desde el admin. Tamaño recomendado: 1500 × 600 px (horizontal, 5:2). En el admin la imagen se acomoda arrastrándola y con zoom, y se puede reajustar después sin volver a subirla (se guarda la original). La imagen aparece en los botones de "Compra por categoría" y como banner en la página de cada categoría.
 
 ## 2. Crear tu usuario admin
 

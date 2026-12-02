@@ -1,12 +1,17 @@
 let allCategories = [];
 let allProductsLoaded = [];
 let editingCategoryId = null;
-let categoryImageBlob = null;
-let categoryImageUrl = null;
+let categoryImage = null;
+let categoryStaticUrl = null;
+let categoryCrop = { z: 1, x: 0.5, y: 0.5 };
 let categoryImageChanged = false;
+let categoryImageError = '';
+let categoryLoadToken = 0;
 
 const CATEGORY_IMAGE_W = 1500;
 const CATEGORY_IMAGE_H = 600;
+const CATEGORY_ORIGINAL_MAX = 2400;
+const CATEGORY_ZOOM_MAX = 3;
 let editingProductId = null;
 
 let demoCategories = [];
@@ -257,19 +262,48 @@ function setupCategoryForm() {
     const payload = { name, icon: 'tag', slug: slugify(name) };
 
     if (categoryImageChanged) {
-      if (categoryImageBlob && DEMO_MODE) {
-        payload.image_url = URL.createObjectURL(categoryImageBlob);
-      } else if (categoryImageBlob) {
-        showStatus(statusEl, 'Subiendo imagen...', false);
-        const path = `categories/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-        const { error: upErr } = await supabaseClient.storage.from('products').upload(path, categoryImageBlob, { contentType: 'image/jpeg' });
-        if (upErr) {
-          showStatus(statusEl, 'No se pudo subir la imagen: ' + friendlyDbError(upErr), true);
+      if (categoryImage) {
+        showStatus(statusEl, 'Preparando imagen...', false);
+        let blob;
+        try {
+          blob = await renderCategoryBlob();
+        } catch (err) {
+          showStatus(statusEl, 'No pudimos preparar la imagen. Vuelve a elegirla.', true);
           return;
         }
-        payload.image_url = supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl;
+
+        if (DEMO_MODE) {
+          payload.image_url = URL.createObjectURL(blob);
+          payload.image_original_url = categoryImage.originalBlob ? URL.createObjectURL(categoryImage.originalBlob) : categoryImage.originalUrl;
+        } else {
+          showStatus(statusEl, 'Subiendo imagen...', false);
+          const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+          if (categoryImage.originalBlob) {
+            const originalPath = `categories/originals/${stamp}.jpg`;
+            const { error: origErr } = await supabaseClient.storage.from('products').upload(originalPath, categoryImage.originalBlob, { contentType: 'image/jpeg' });
+            if (origErr) {
+              showStatus(statusEl, 'No se pudo subir la imagen: ' + friendlyDbError(origErr), true);
+              return;
+            }
+            categoryImage.originalUrl = supabaseClient.storage.from('products').getPublicUrl(originalPath).data.publicUrl;
+            categoryImage.originalBlob = null;
+          }
+
+          const path = `categories/${stamp}.jpg`;
+          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
+          if (upErr) {
+            showStatus(statusEl, 'No se pudo subir la imagen: ' + friendlyDbError(upErr), true);
+            return;
+          }
+          payload.image_url = supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl;
+          payload.image_original_url = categoryImage.originalUrl;
+        }
+        payload.image_crop = roundCrop(categoryCrop);
       } else {
         payload.image_url = null;
+        payload.image_original_url = null;
+        payload.image_crop = null;
       }
     }
 
@@ -286,11 +320,17 @@ function setupCategoryForm() {
       return;
     }
 
-    let error;
-    if (editingCategoryId) {
-      ({ error } = await supabaseClient.from('categories').update(payload).eq('id', editingCategoryId));
-    } else {
-      ({ error } = await supabaseClient.from('categories').insert({ ...payload, sort_order: allCategories.length }));
+    const saveCategory = (data) => editingCategoryId
+      ? supabaseClient.from('categories').update(data).eq('id', editingCategoryId)
+      : supabaseClient.from('categories').insert({ ...data, sort_order: allCategories.length });
+
+    let { error } = await saveCategory(payload);
+    let missingEditColumns = false;
+
+    if (error && 'image_crop' in payload && /image_original_url|image_crop/i.test(error.message || '')) {
+      const { image_original_url, image_crop, ...basic } = payload;
+      ({ error } = await saveCategory(basic));
+      missingEditColumns = !error;
     }
 
     if (error) {
@@ -301,7 +341,9 @@ function setupCategoryForm() {
       return;
     }
 
-    showStatus(statusEl, 'Categoría guardada.', false);
+    showStatus(statusEl, missingEditColumns
+      ? 'Categoría guardada. Para poder reacomodar la imagen después sin volver a subirla, ejecuta supabase/add_category_images.sql en el SQL Editor de Supabase.'
+      : 'Categoría guardada.', missingEditColumns);
     resetCategoryForm();
     await loadCategories();
   });
@@ -311,10 +353,11 @@ function setupCategoryForm() {
   const input = document.getElementById('category-image-input');
   document.getElementById('category-image-trigger').addEventListener('click', () => input.click());
   document.getElementById('category-image-remove').addEventListener('click', () => {
-    categoryImageBlob = null;
-    categoryImageUrl = null;
+    categoryLoadToken++;
+    categoryImage = null;
+    categoryStaticUrl = null;
     categoryImageChanged = true;
-    setCategoryWarning('');
+    categoryImageError = '';
     renderCategoryPreview();
   });
 
@@ -323,25 +366,251 @@ function setupCategoryForm() {
     input.value = '';
     if (!file) return;
 
+    const token = ++categoryLoadToken;
     try {
-      const { blob, width, height } = await cropToBanner(file);
-      categoryImageBlob = blob;
-      categoryImageUrl = URL.createObjectURL(blob);
+      const url = URL.createObjectURL(file);
+      const img = await loadImageElement(url, false);
+      const originalBlob = await compressOriginal(img);
+      if (token !== categoryLoadToken) return;
+      categoryImage = { img, url, originalBlob, originalUrl: null };
+      categoryStaticUrl = null;
+      categoryCrop = { z: 1, x: 0.5, y: 0.5 };
       categoryImageChanged = true;
-
-      if (width < 1000) {
-        setCategoryWarning(`Tu imagen mide ${width} × ${height} px. Puede verse algo borrosa; si tienes una más grande (ideal 1500 × 600 px), úsala.`);
-      } else {
-        setCategoryWarning('');
-      }
-      renderCategoryPreview();
+      categoryImageError = '';
     } catch (err) {
-      setCategoryWarning('No pudimos leer esa imagen. Prueba con otra en JPG o PNG.');
+      categoryImageError = 'No pudimos leer esa imagen. Prueba con otra en JPG o PNG.';
     }
+    renderCategoryPreview();
   });
+
+  const zoom = document.getElementById('category-zoom');
+  zoom.max = String(CATEGORY_ZOOM_MAX);
+  zoom.addEventListener('input', () => setCategoryZoom(parseFloat(zoom.value)));
+
+  document.getElementById('category-zoom-out').addEventListener('click', () => setCategoryZoom(categoryCrop.z - 0.25));
+  document.getElementById('category-zoom-in').addEventListener('click', () => setCategoryZoom(categoryCrop.z + 0.25));
+  document.getElementById('category-recenter').addEventListener('click', () => {
+    if (!categoryImage) return;
+    categoryCrop = { z: 1, x: 0.5, y: 0.5 };
+    categoryImageChanged = true;
+    renderCategoryPreview();
+  });
+
+  setupCategoryCropGestures();
 
   document.getElementById('category-name').addEventListener('input', renderCategoryPreview);
   renderCategoryPreview();
+}
+
+function setupCategoryCropGestures() {
+  const preview = document.getElementById('category-preview');
+  const pointers = new Map();
+  let start = null;
+
+  const begin = () => {
+    const pts = [...pointers.values()];
+    start = {
+      crop: { ...categoryCrop },
+      x: pts[0].x,
+      y: pts[0].y,
+      dist: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+    };
+  };
+
+  preview.addEventListener('pointerdown', (e) => {
+    if (!categoryImage) return;
+    e.preventDefault();
+    preview.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    preview.classList.add('dragging');
+    begin();
+  });
+
+  preview.addEventListener('pointermove', (e) => {
+    if (!categoryImage || !pointers.has(e.pointerId) || !start) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = [...pointers.values()];
+
+    if (pts.length > 1 && start.dist > 0) {
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      categoryCrop = { ...categoryCrop, ...zoomedCrop(start.crop, start.crop.z * (dist / start.dist)) };
+    } else {
+      categoryCrop = { ...categoryCrop, ...pannedCrop(start.crop, pts[0].x - start.x, pts[0].y - start.y) };
+    }
+    categoryImageChanged = true;
+    renderCategoryCrop();
+  });
+
+  const end = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      preview.classList.remove('dragging');
+      start = null;
+      renderCategoryPreview();
+    } else {
+      begin();
+    }
+  };
+  preview.addEventListener('pointerup', end);
+  preview.addEventListener('pointercancel', end);
+
+  preview.addEventListener('wheel', (e) => {
+    if (!categoryImage) return;
+    e.preventDefault();
+    setCategoryZoom(categoryCrop.z * Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  preview.addEventListener('keydown', (e) => {
+    if (!categoryImage) return;
+    const step = 12;
+    const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      categoryCrop = { ...categoryCrop, ...pannedCrop(categoryCrop, moves[e.key][0], moves[e.key][1]) };
+      categoryImageChanged = true;
+      renderCategoryPreview();
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      setCategoryZoom(categoryCrop.z + 0.1);
+    } else if (e.key === '-') {
+      e.preventDefault();
+      setCategoryZoom(categoryCrop.z - 0.1);
+    }
+  });
+}
+
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
+function baseCropSize(img) {
+  const iw = img.naturalWidth;
+  const ih = img.naturalHeight;
+  const ratio = CATEGORY_IMAGE_W / CATEGORY_IMAGE_H;
+  let bw = iw;
+  let bh = iw / ratio;
+  if (bh > ih) {
+    bh = ih;
+    bw = bh * ratio;
+  }
+  return { iw, ih, bw, bh };
+}
+
+function categoryCropRect(img, crop) {
+  const { iw, ih, bw, bh } = baseCropSize(img);
+  const sw = bw / crop.z;
+  const sh = bh / crop.z;
+  return { iw, ih, sw, sh, sx: (iw - sw) * crop.x, sy: (ih - sh) * crop.y };
+}
+
+function zoomedCrop(from, z) {
+  const nz = clamp(z, 1, CATEGORY_ZOOM_MAX);
+  const r = categoryCropRect(categoryImage.img, from);
+  const cx = r.sx + r.sw / 2;
+  const cy = r.sy + r.sh / 2;
+  const n = categoryCropRect(categoryImage.img, { ...from, z: nz });
+  const freeX = n.iw - n.sw;
+  const freeY = n.ih - n.sh;
+  return {
+    z: nz,
+    x: freeX > 0.5 ? clamp((cx - n.sw / 2) / freeX, 0, 1) : 0.5,
+    y: freeY > 0.5 ? clamp((cy - n.sh / 2) / freeY, 0, 1) : 0.5,
+  };
+}
+
+function pannedCrop(from, dx, dy) {
+  const box = document.getElementById('category-preview').getBoundingClientRect();
+  const r = categoryCropRect(categoryImage.img, from);
+  const scale = box.width / r.sw;
+  const freeX = (r.iw - r.sw) * scale;
+  const freeY = (r.ih - r.sh) * scale;
+  return {
+    x: freeX > 0.5 ? clamp(from.x - dx / freeX, 0, 1) : 0.5,
+    y: freeY > 0.5 ? clamp(from.y - dy / freeY, 0, 1) : 0.5,
+  };
+}
+
+function setCategoryZoom(z) {
+  if (!categoryImage || !Number.isFinite(z)) return;
+  categoryCrop = zoomedCrop(categoryCrop, z);
+  categoryImageChanged = true;
+  renderCategoryPreview();
+}
+
+function roundCrop(crop) {
+  const r = (n) => Math.round(n * 10000) / 10000;
+  return { z: r(crop.z), x: r(crop.x), y: r(crop.y) };
+}
+
+function parseCrop(value) {
+  let crop = value;
+  if (typeof crop === 'string') {
+    try { crop = JSON.parse(crop); } catch (err) { crop = null; }
+  }
+  if (!crop || typeof crop !== 'object') return { z: 1, x: 0.5, y: 0.5 };
+  return {
+    z: clamp(Number(crop.z) || 1, 1, CATEGORY_ZOOM_MAX),
+    x: clamp(Number.isFinite(Number(crop.x)) ? Number(crop.x) : 0.5, 0, 1),
+    y: clamp(Number.isFinite(Number(crop.y)) ? Number(crop.y) : 0.5, 0, 1),
+  };
+}
+
+function loadImageElement(src, cors) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error('load'));
+    img.src = src;
+  });
+}
+
+function canvasToBlob(canvas, quality) {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('blob'))), 'image/jpeg', quality);
+  });
+}
+
+function compressOriginal(img) {
+  const scale = Math.min(1, CATEGORY_ORIGINAL_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvasToBlob(canvas, 0.9);
+}
+
+function renderCategoryBlob() {
+  const img = categoryImage.img;
+  const r = categoryCropRect(img, categoryCrop);
+  const outW = Math.min(CATEGORY_IMAGE_W, Math.round(r.sw));
+  const outH = Math.round(outW * CATEGORY_IMAGE_H / CATEGORY_IMAGE_W);
+  const canvas = document.createElement('canvas');
+  canvas.width = outW;
+  canvas.height = outH;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, r.sx, r.sy, r.sw, r.sh, 0, 0, outW, outH);
+  return canvasToBlob(canvas, 0.86);
+}
+
+function renderCategoryCrop() {
+  const bg = document.getElementById('category-preview-bg');
+  if (categoryImage) {
+    const r = categoryCropRect(categoryImage.img, categoryCrop);
+    bg.style.backgroundImage = `url('${categoryImage.url}')`;
+    bg.style.backgroundSize = `${(r.iw / r.sw) * 100}% auto`;
+    bg.style.backgroundPosition = `${categoryCrop.x * 100}% ${categoryCrop.y * 100}%`;
+  } else if (categoryStaticUrl) {
+    bg.style.backgroundImage = `url('${categoryStaticUrl}')`;
+    bg.style.backgroundSize = 'cover';
+    bg.style.backgroundPosition = 'center';
+  } else {
+    bg.style.backgroundImage = 'none';
+  }
 }
 
 function setCategoryWarning(text) {
@@ -351,50 +620,53 @@ function setCategoryWarning(text) {
 }
 
 function renderCategoryPreview() {
-  const bg = document.getElementById('category-preview-bg');
+  const preview = document.getElementById('category-preview');
   const name = document.getElementById('category-name').value.trim();
+  const hasImage = Boolean(categoryImage || categoryStaticUrl);
+
   document.getElementById('category-preview-name').textContent = name || 'Tu categoría';
-  bg.style.backgroundImage = categoryImageUrl ? `url('${categoryImageUrl}')` : 'none';
-  document.getElementById('category-image-remove').hidden = !categoryImageUrl;
-  document.getElementById('category-image-trigger').textContent = categoryImageUrl ? 'Cambiar imagen' : 'Elegir imagen';
+  renderCategoryCrop();
+
+  preview.classList.toggle('editable', Boolean(categoryImage));
+  preview.tabIndex = categoryImage ? 0 : -1;
+  document.getElementById('category-editor').hidden = !categoryImage;
+  document.getElementById('category-zoom').value = String(categoryCrop.z);
+  document.getElementById('category-zoom-out').disabled = categoryCrop.z <= 1.001;
+  document.getElementById('category-zoom-in').disabled = categoryCrop.z >= CATEGORY_ZOOM_MAX - 0.001;
+  document.getElementById('category-image-remove').hidden = !hasImage;
+  document.getElementById('category-image-trigger').textContent = hasImage ? 'Cambiar imagen' : 'Elegir imagen';
+
+  let warning = categoryImageError;
+  if (!warning && categoryImage && categoryImage.originalBlob) {
+    const cropWidth = Math.round(categoryCropRect(categoryImage.img, categoryCrop).sw);
+    if (cropWidth < 1000) {
+      warning = categoryCrop.z > 1.01
+        ? `Con este zoom la imagen queda de ${cropWidth} px de ancho y puede verse algo borrosa. Aleja un poco el zoom o usa una foto más grande (ideal 1500 × 600 px).`
+        : `Tu imagen mide ${categoryImage.img.naturalWidth} × ${categoryImage.img.naturalHeight} px. Puede verse algo borrosa; si tienes una más grande (ideal 1500 × 600 px), úsala.`;
+    }
+  }
+  setCategoryWarning(warning);
 }
 
-function cropToBanner(file) {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const src = URL.createObjectURL(file);
-    img.onload = () => {
-      const ratio = CATEGORY_IMAGE_W / CATEGORY_IMAGE_H;
-      let sw = img.naturalWidth;
-      let sh = sw / ratio;
-      if (sh > img.naturalHeight) {
-        sh = img.naturalHeight;
-        sw = sh * ratio;
-      }
-      const sx = (img.naturalWidth - sw) / 2;
-      const sy = (img.naturalHeight - sh) / 2;
+function loadCategoryImageForEditing(cat) {
+  const token = ++categoryLoadToken;
+  const originalUrl = cat.image_original_url || cat.image_url;
+  const crop = cat.image_original_url ? parseCrop(cat.image_crop) : { z: 1, x: 0.5, y: 0.5 };
+  const src = /^https?:/i.test(originalUrl) ? `${originalUrl}${originalUrl.includes('?') ? '&' : '?'}edit=1` : originalUrl;
 
-      const outW = Math.min(CATEGORY_IMAGE_W, Math.round(sw));
-      const outH = Math.round(outW / ratio);
-      const canvas = document.createElement('canvas');
-      canvas.width = outW;
-      canvas.height = outH;
-      const ctx = canvas.getContext('2d');
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, outW, outH);
-      URL.revokeObjectURL(src);
-
-      canvas.toBlob((blob) => {
-        if (blob) resolve({ blob, width: img.naturalWidth, height: img.naturalHeight });
-        else reject(new Error('blob'));
-      }, 'image/jpeg', 0.86);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(src);
-      reject(new Error('load'));
-    };
-    img.src = src;
-  });
+  loadImageElement(src, /^https?:/i.test(src))
+    .then((img) => {
+      if (token !== categoryLoadToken) return;
+      categoryImage = { img, url: src, originalBlob: null, originalUrl };
+      categoryStaticUrl = null;
+      categoryCrop = crop;
+      renderCategoryPreview();
+    })
+    .catch(() => {
+      if (token !== categoryLoadToken) return;
+      categoryImageError = 'No pudimos abrir esta imagen para reacomodarla. Si quieres ajustarla, vuelve a elegirla.';
+      renderCategoryPreview();
+    });
 }
 
 function editCategory(cat) {
@@ -403,11 +675,14 @@ function editCategory(cat) {
   document.getElementById('category-name').value = cat.name;
   document.getElementById('category-form-title').textContent = 'Editar categoría';
   document.getElementById('category-cancel-row').style.display = 'flex';
-  categoryImageBlob = null;
-  categoryImageUrl = cat.image_url || null;
+  categoryLoadToken++;
+  categoryImage = null;
+  categoryStaticUrl = cat.image_url || null;
+  categoryCrop = { z: 1, x: 0.5, y: 0.5 };
   categoryImageChanged = false;
-  setCategoryWarning('');
+  categoryImageError = '';
   renderCategoryPreview();
+  if (cat.image_url) loadCategoryImageForEditing(cat);
   document.getElementById('category-form').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -417,10 +692,12 @@ function resetCategoryForm() {
   document.getElementById('category-id').value = '';
   document.getElementById('category-form-title').textContent = 'Nueva categoría';
   document.getElementById('category-cancel-row').style.display = 'none';
-  categoryImageBlob = null;
-  categoryImageUrl = null;
+  categoryLoadToken++;
+  categoryImage = null;
+  categoryStaticUrl = null;
+  categoryCrop = { z: 1, x: 0.5, y: 0.5 };
   categoryImageChanged = false;
-  setCategoryWarning('');
+  categoryImageError = '';
   renderCategoryPreview();
 }
 

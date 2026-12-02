@@ -872,7 +872,84 @@
     background:linear-gradient(180deg, rgba(10,10,10,0.45), rgba(10,10,10,0.78));
   }
 
-  .cat-preview-name, .cat-preview-meta{position:relative; z-index:1;}
+  .cat-preview-name, .cat-preview-meta{position:relative; z-index:1; pointer-events:none;}
+
+  .cat-preview::after{pointer-events:none;}
+
+  .cat-preview.editable{cursor:grab; touch-action:none; user-select:none; -webkit-user-select:none;}
+
+  .cat-preview.editable:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+
+  .cat-preview.dragging{cursor:grabbing; border-color:var(--gold);}
+
+  .cat-preview-grid{
+    position:absolute;
+    inset:0;
+    z-index:2;
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .2s ease;
+    background:
+      linear-gradient(90deg, transparent calc(33.333% - 0.5px), rgba(255,255,255,0.35) calc(33.333% - 0.5px), rgba(255,255,255,0.35) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255,255,255,0.35) calc(66.666% - 0.5px), rgba(255,255,255,0.35) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px)),
+      linear-gradient(180deg, transparent calc(33.333% - 0.5px), rgba(255,255,255,0.35) calc(33.333% - 0.5px), rgba(255,255,255,0.35) calc(33.333% + 0.5px), transparent calc(33.333% + 0.5px), transparent calc(66.666% - 0.5px), rgba(255,255,255,0.35) calc(66.666% - 0.5px), rgba(255,255,255,0.35) calc(66.666% + 0.5px), transparent calc(66.666% + 0.5px));
+  }
+
+  .cat-preview.dragging .cat-preview-grid{opacity:1;}
+
+  .cat-drag-hint{
+    position:absolute;
+    right:10px;
+    bottom:10px;
+    z-index:2;
+    display:none;
+    align-items:center;
+    gap:6px;
+    padding:5px 10px;
+    border-radius:999px;
+    background:rgba(10,10,10,0.62);
+    color:#f1ede4;
+    font-size:0.7rem;
+    letter-spacing:0.03em;
+    pointer-events:none;
+    transition:opacity .2s ease;
+  }
+
+  .cat-drag-hint svg{width:13px; height:13px;}
+
+  .cat-preview.editable .cat-drag-hint{display:inline-flex;}
+
+  .cat-preview.dragging .cat-drag-hint{opacity:0;}
+
+  .cat-editor{display:flex; align-items:center; gap:10px; margin-top:12px;}
+
+  .cat-editor[hidden]{display:none;}
+
+  .cat-editor input[type="range"]{flex:1; min-width:0; margin:0; padding:0; border:0; background:none; accent-color:var(--gold); height:28px;}
+
+  .cat-zoom-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    flex:0 0 auto;
+    width:34px;
+    height:34px;
+    border:1px solid var(--border);
+    border-radius:50%;
+    background:transparent;
+    color:var(--gold-light);
+    cursor:pointer;
+    transition:border-color .2s ease, transform .15s ease, opacity .2s ease;
+  }
+
+  .cat-zoom-btn svg{width:15px; height:15px;}
+
+  .cat-zoom-btn:active{transform:scale(0.92);}
+
+  .cat-zoom-btn:disabled{opacity:0.35; cursor:default;}
+
+  @media (hover:hover){
+    .cat-zoom-btn:not(:disabled):hover{border-color:var(--gold);}
+  }
 
   .cat-preview-name{
     font-family:'Playfair Display', serif;
@@ -1092,17 +1169,32 @@
             <input type="text" id="category-name" required placeholder="Gorras">
 
             <label>Imagen de portada (opcional)</label>
-            <div id="category-preview" class="cat-preview">
+            <div id="category-preview" class="cat-preview" aria-label="Vista previa de la imagen. Arrastra para acomodarla.">
               <span class="cat-preview-bg" id="category-preview-bg"></span>
+              <span class="cat-preview-grid" aria-hidden="true"></span>
               <span class="cat-preview-name" id="category-preview-name">Gorras</span>
               <span class="cat-preview-meta">Así se verá en tu tienda</span>
+              <span class="cat-drag-hint" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>
+                Arrastra para acomodar
+              </span>
+            </div>
+            <div class="cat-editor" id="category-editor" hidden>
+              <button type="button" class="cat-zoom-btn" id="category-zoom-out" aria-label="Alejar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg>
+              </button>
+              <input type="range" id="category-zoom" min="1" max="3" step="0.01" value="1" aria-label="Zoom">
+              <button type="button" class="cat-zoom-btn" id="category-zoom-in" aria-label="Acercar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+              <button type="button" id="category-recenter" class="btn btn-ghost btn-small">Centrar</button>
             </div>
             <div class="cat-image-actions">
               <button type="button" id="category-image-trigger" class="btn btn-ghost btn-small">Elegir imagen</button>
               <button type="button" id="category-image-remove" class="btn btn-ghost btn-small" hidden>Quitar imagen</button>
             </div>
             <input type="file" id="category-image-input" accept="image/*" hidden>
-            <p class="field-hint">Tamaño recomendado: <strong>1500 × 600 px</strong> (horizontal, proporción 5:2). Deja lo importante al centro. Si tu foto tiene otra medida, la recortamos al centro automáticamente.</p>
+            <p class="field-hint">Tamaño recomendado: <strong>1500 × 600 px</strong> (horizontal, proporción 5:2). Si tu foto tiene otra medida, arrástrala y usa el zoom para acomodarla aquí mismo. Puedes volver a ajustarla cuando quieras sin subirla otra vez.</p>
             <p id="category-image-warning" class="field-hint cat-image-warning" hidden></p>
             <div class="form-actions">
               <button type="submit" class="btn btn-solid btn-block">Guardar categoría</button>
