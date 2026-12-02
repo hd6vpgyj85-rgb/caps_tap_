@@ -2,6 +2,10 @@ let allCategories = [];
 let editingCategoryId = null;
 let editingProductId = null;
 
+let demoCategories = [];
+let demoProducts = [];
+let demoIdCounter = 1;
+
 document.addEventListener('DOMContentLoaded', init);
 
 async function init() {
@@ -11,6 +15,13 @@ async function init() {
   setupCategoryForm();
   setupProductForm();
   setupImagePreview();
+
+  if (DEMO_MODE) {
+    demoCategories = JSON.parse(JSON.stringify(SAMPLE_CATEGORIES));
+    demoProducts = JSON.parse(JSON.stringify(SAMPLE_PRODUCTS));
+    showDashboard(null);
+    return;
+  }
 
   const { data: { session } } = await supabaseClient.auth.getSession();
   if (session && session.user.email === ADMIN_EMAIL) {
@@ -28,7 +39,21 @@ function showLogin() {
 async function showDashboard(email) {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
-  document.getElementById('current-user-email').textContent = email;
+
+  const demoBanner = document.getElementById('demo-banner');
+  const userEmailEl = document.getElementById('current-user-email');
+  const logoutBtn = document.getElementById('logout-btn');
+
+  if (DEMO_MODE) {
+    demoBanner.hidden = false;
+    userEmailEl.textContent = 'Modo demo (sin Supabase)';
+    logoutBtn.style.display = 'none';
+  } else {
+    demoBanner.hidden = true;
+    userEmailEl.textContent = email;
+    logoutBtn.style.display = 'inline-flex';
+  }
+
   await loadCategories();
   await loadProducts();
 }
@@ -89,20 +114,31 @@ function slugify(text) {
     .replace(/(^-|-$)/g, '');
 }
 
+function nextDemoId(prefix) {
+  demoIdCounter += 1;
+  return `${prefix}-${demoIdCounter}`;
+}
+
 /* ---------- CATEGORIES ---------- */
 
 async function loadCategories() {
-  const { data, error } = await supabaseClient
-    .from('categories')
-    .select('*')
-    .order('sort_order', { ascending: true });
+  let data = [];
 
-  if (error) {
-    console.error(error);
-    return;
+  if (DEMO_MODE) {
+    data = demoCategories;
+  } else {
+    const { data: rows, error } = await supabaseClient
+      .from('categories')
+      .select('*')
+      .order('sort_order', { ascending: true });
+    if (error) {
+      console.error(error);
+      return;
+    }
+    data = rows || [];
   }
 
-  allCategories = data || [];
+  allCategories = data;
   renderCategoriesList(allCategories);
   renderCategoryOptions(allCategories);
 }
@@ -148,11 +184,24 @@ function setupCategoryForm() {
   document.getElementById('category-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = document.getElementById('category-name').value.trim();
-    const icon = document.getElementById('category-icon').value.trim();
+    const icon = document.getElementById('category-icon').value;
     const sort_order = Number(document.getElementById('category-order').value) || 0;
     const statusEl = document.getElementById('category-status');
 
     const payload = { name, icon, sort_order, slug: slugify(name) };
+
+    if (DEMO_MODE) {
+      if (editingCategoryId) {
+        const idx = demoCategories.findIndex((c) => c.id === editingCategoryId);
+        if (idx !== -1) demoCategories[idx] = { ...demoCategories[idx], ...payload };
+      } else {
+        demoCategories.push({ id: nextDemoId('demo-cat'), ...payload });
+      }
+      showStatus(statusEl, 'Guardado en modo demo (no se guarda en Supabase).', false);
+      resetCategoryForm();
+      await loadCategories();
+      return;
+    }
 
     let error;
     if (editingCategoryId) {
@@ -162,17 +211,11 @@ function setupCategoryForm() {
     }
 
     if (error) {
-      statusEl.style.color = '#e0575a';
-      statusEl.textContent = 'Error al guardar: ' + error.message;
-      statusEl.style.display = 'block';
+      showStatus(statusEl, 'Error al guardar: ' + error.message, true);
       return;
     }
 
-    statusEl.style.color = '';
-    statusEl.textContent = 'Guardado correctamente.';
-    statusEl.style.display = 'block';
-    setTimeout(() => { statusEl.style.display = 'none'; }, 2500);
-
+    showStatus(statusEl, 'Guardado correctamente.', false);
     resetCategoryForm();
     await loadCategories();
   });
@@ -180,11 +223,18 @@ function setupCategoryForm() {
   document.getElementById('category-cancel').addEventListener('click', resetCategoryForm);
 }
 
+function showStatus(el, text, isError) {
+  el.style.color = isError ? '#e0575a' : '';
+  el.textContent = text;
+  el.style.display = 'block';
+  setTimeout(() => { el.style.display = 'none'; }, 2500);
+}
+
 function editCategory(cat) {
   editingCategoryId = cat.id;
   document.getElementById('category-id').value = cat.id;
   document.getElementById('category-name').value = cat.name;
-  document.getElementById('category-icon').value = cat.icon || '';
+  document.getElementById('category-icon').value = cat.icon || 'tag';
   document.getElementById('category-order').value = cat.sort_order;
   document.getElementById('category-form-title').textContent = 'Editar categoría';
   document.getElementById('category-cancel').style.display = 'inline-flex';
@@ -200,6 +250,14 @@ function resetCategoryForm() {
 
 async function deleteCategory(cat) {
   if (!confirm(`¿Eliminar la categoría "${cat.name}"? Los productos quedarán sin categoría.`)) return;
+
+  if (DEMO_MODE) {
+    demoCategories = demoCategories.filter((c) => c.id !== cat.id);
+    await loadCategories();
+    await loadProducts();
+    return;
+  }
+
   const { error } = await supabaseClient.from('categories').delete().eq('id', cat.id);
   if (error) {
     alert('Error al eliminar: ' + error.message);
@@ -226,17 +284,22 @@ function setupImagePreview() {
 
 async function loadProducts() {
   const filterId = document.getElementById('filter-category').value;
-  let query = supabaseClient.from('products').select('*').order('sort_order', { ascending: true });
-  if (filterId) query = query.eq('category_id', filterId);
+  let data = [];
 
-  const { data, error } = await query;
-
-  if (error) {
-    console.error(error);
-    return;
+  if (DEMO_MODE) {
+    data = filterId ? demoProducts.filter((p) => p.category_id === filterId) : demoProducts;
+  } else {
+    let query = supabaseClient.from('products').select('*').order('sort_order', { ascending: true });
+    if (filterId) query = query.eq('category_id', filterId);
+    const { data: rows, error } = await query;
+    if (error) {
+      console.error(error);
+      return;
+    }
+    data = rows || [];
   }
 
-  renderProductsList(data || []);
+  renderProductsList(data);
 }
 
 function categoryNameById(id) {
@@ -264,6 +327,7 @@ function renderProductsList(products) {
         <div>
           ${p.featured ? '<span class="badge badge-gold">Destacado</span>' : ''}
           <span class="badge badge-muted">${p.in_stock ? 'Disponible' : 'Agotado'}</span>
+          ${p.sample ? '<span class="badge badge-muted">Ejemplo</span>' : ''}
         </div>
       </div>
       <div class="list-actions">
@@ -297,6 +361,24 @@ function setupProductForm() {
     statusEl.style.color = '';
     statusEl.textContent = 'Guardando...';
     statusEl.style.display = 'block';
+
+    if (DEMO_MODE) {
+      if (file) image_url = URL.createObjectURL(file);
+      const payload = { name, description, price, sort_order, category_id, featured, in_stock, image_url };
+
+      if (editingProductId) {
+        const idx = demoProducts.findIndex((p) => p.id === editingProductId);
+        if (idx !== -1) demoProducts[idx] = { ...demoProducts[idx], ...payload };
+      } else {
+        demoProducts.push({ id: nextDemoId('demo-prod'), ...payload });
+      }
+
+      submitBtn.disabled = false;
+      statusEl.textContent = 'Guardado en modo demo (no se guarda en Supabase).';
+      resetProductForm();
+      await loadProducts();
+      return;
+    }
 
     if (file) {
       const path = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
@@ -379,6 +461,13 @@ function resetProductForm() {
 
 async function deleteProduct(product) {
   if (!confirm(`¿Eliminar "${product.name}"?`)) return;
+
+  if (DEMO_MODE) {
+    demoProducts = demoProducts.filter((p) => p.id !== product.id);
+    await loadProducts();
+    return;
+  }
+
   const { error } = await supabaseClient.from('products').delete().eq('id', product.id);
   if (error) {
     alert('Error al eliminar: ' + error.message);

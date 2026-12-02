@@ -21,6 +21,7 @@
     --text: #f3f1ec;
     --text-muted: #9a9a9f;
     --whatsapp: #25d366;
+    --danger: #e0575a;
     --radius: 16px;
   }
 
@@ -65,7 +66,7 @@
     position:sticky;
     top:0;
     z-index:50;
-    background:rgba(10,10,12,0.85);
+    background:rgba(20,20,20,0.92);
     backdrop-filter:blur(10px);
     border-bottom:1px solid var(--border);
   }
@@ -73,11 +74,69 @@
   .nav-wrap{
     max-width:1200px;
     margin:0 auto;
-    padding:14px 20px;
+    padding:10px 16px;
     display:flex;
     align-items:center;
     justify-content:space-between;
+    gap:10px;
   }
+
+  .nav-left{
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+
+  .nav-icons{
+    display:flex;
+    align-items:center;
+    gap:2px;
+  }
+
+  .icon-btn{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--text);
+    background:transparent;
+    border:none;
+    position:relative;
+    flex-shrink:0;
+    transition:background .15s, color .15s;
+  }
+
+  .icon-btn:hover{background:var(--card); color:var(--gold-light);}
+
+  .icon-btn svg{width:20px; height:20px;}
+
+  #menu-toggle{display:flex;}
+
+  @media (min-width:900px){
+    #menu-toggle{display:none;}
+  }
+
+  .cart-badge{
+    position:absolute;
+    top:2px;
+    right:2px;
+    min-width:16px;
+    height:16px;
+    padding:0 3px;
+    border-radius:999px;
+    background:var(--gold);
+    color:#15130d;
+    font-size:0.65rem;
+    font-weight:700;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    line-height:1;
+  }
+
+  .cart-badge[hidden]{display:none;}
 
   .brand{
     display:flex;
@@ -102,17 +161,91 @@
     color:var(--gold-light);
   }
 
-  .nav-whatsapp{
-    width:42px;
-    height:42px;
-    border-radius:50%;
-    background:var(--whatsapp);
+  /* SEARCH BAR */
+  .search-bar{
+    max-width:1200px;
+    margin:0 auto;
+    padding:0 16px 14px;
     display:flex;
-    align-items:center;
-    justify-content:center;
+    gap:8px;
   }
 
-  .nav-whatsapp svg{width:22px; height:22px; fill:#fff;}
+  .search-bar[hidden]{display:none;}
+
+  .search-bar input{
+    flex:1;
+    background:var(--bg-soft);
+    border:1px solid var(--border);
+    border-radius:999px;
+    padding:10px 16px;
+    color:var(--text);
+    font-size:0.92rem;
+    font-family:inherit;
+  }
+
+  .search-bar input:focus{outline:none; border-color:var(--gold);}
+
+  .search-bar button{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background:var(--card);
+    color:var(--text);
+    font-size:1.2rem;
+    flex-shrink:0;
+  }
+
+  /* MOBILE CATEGORY MENU */
+  .mobile-menu{
+    position:absolute;
+    top:100%;
+    left:0;
+    right:0;
+    background:var(--bg-soft);
+    border-bottom:1px solid var(--border);
+    padding:16px;
+    box-shadow:0 10px 24px rgba(0,0,0,0.4);
+    z-index:40;
+  }
+
+  .mobile-menu[hidden]{display:none;}
+
+  .mobile-menu-title{
+    color:var(--text-muted);
+    font-size:0.75rem;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:10px;
+  }
+
+  .mobile-menu-list{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+
+  .mobile-menu-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 8px;
+    border-radius:10px;
+    background:transparent;
+    border:none;
+    color:var(--text);
+    font-size:0.95rem;
+    text-align:left;
+    width:100%;
+  }
+
+  .mobile-menu-item:hover{background:var(--card);}
+
+  .mobile-menu-item .cat-icon{width:22px; height:22px; color:var(--gold-light);}
+
+  @media (min-width:900px){
+    .mobile-menu{display:none !important;}
+  }
 
   /* HERO */
   .hero{
@@ -256,11 +389,46 @@
   }
 
   .product-img{
+    position:relative;
     width:100%;
     aspect-ratio:1/1;
     background-size:cover;
     background-position:center;
     background-color:#0f0f11;
+  }
+
+  .quick-add{
+    position:absolute;
+    top:8px;
+    right:8px;
+    width:30px;
+    height:30px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.55);
+    color:var(--gold-light);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    backdrop-filter:blur(4px);
+    transition:background .15s, color .15s;
+  }
+
+  .quick-add svg{width:16px; height:16px;}
+
+  .quick-add.added{background:var(--gold); color:#15130d;}
+
+  .badge-sample{
+    position:absolute;
+    top:8px;
+    left:8px;
+    background:rgba(201,168,118,0.9);
+    color:#15130d;
+    font-size:0.62rem;
+    font-weight:700;
+    padding:3px 8px;
+    border-radius:999px;
+    letter-spacing:0.02em;
   }
 
   .product-info{
@@ -319,6 +487,11 @@
     border-radius:999px;
   }
 
+  .btn-whatsapp-big.btn-block{
+    width:100%;
+    justify-content:center;
+  }
+
   .btn-whatsapp-big svg{width:20px; height:20px; fill:#fff;}
 
   /* FOOTER */
@@ -344,11 +517,9 @@
 
   .footer-links a{color:var(--gold-light);}
 
-  /* WHATSAPP FLOAT */
+  /* WHATSAPP FLOAT (draggable) */
   .whatsapp-float{
     position:fixed;
-    bottom:20px;
-    right:20px;
     width:58px;
     height:58px;
     border-radius:50%;
@@ -358,9 +529,14 @@
     justify-content:center;
     box-shadow:0 6px 20px rgba(0,0,0,0.4);
     z-index:60;
+    touch-action:none;
+    user-select:none;
+    cursor:grab;
   }
 
-  .whatsapp-float svg{width:28px; height:28px; fill:#fff;}
+  .whatsapp-float:active{cursor:grabbing;}
+
+  .whatsapp-float svg{width:28px; height:28px; fill:#fff; pointer-events:none;}
 
   /* MODAL */
   .modal{
@@ -449,6 +625,128 @@
     margin-bottom:20px;
   }
 
+  .modal-actions{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin-bottom:4px;
+  }
+
+  .btn-add-cart{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    padding:14px 20px;
+    border-radius:999px;
+    border:1px solid var(--gold);
+    background:transparent;
+    color:var(--gold-light);
+    font-weight:700;
+    font-size:0.95rem;
+    transition:background .15s, color .15s;
+  }
+
+  .btn-add-cart:hover{background:var(--gold); color:#15130d;}
+
+  .btn-add-cart:disabled{opacity:.7; cursor:default;}
+
+  /* CART MODAL */
+  .cart-card{max-width:460px;}
+
+  .cart-body{padding:20px 22px 4px;}
+
+  .cart-body h3{margin-bottom:16px;}
+
+  .cart-item{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:10px 0;
+    border-bottom:1px solid var(--border);
+  }
+
+  .cart-item-img{
+    width:56px;
+    height:56px;
+    border-radius:10px;
+    background-size:cover;
+    background-position:center;
+    background-color:var(--bg);
+    flex-shrink:0;
+  }
+
+  .cart-item-info{flex:1; min-width:0;}
+
+  .cart-item-info strong{
+    display:block;
+    font-size:0.9rem;
+    margin-bottom:2px;
+  }
+
+  .cart-item-info > span{
+    display:block;
+    color:var(--gold);
+    font-size:0.82rem;
+    margin-bottom:6px;
+  }
+
+  .qty-control{display:flex; align-items:center; gap:10px;}
+
+  .qty-btn{
+    width:24px;
+    height:24px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text);
+    font-size:0.9rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .qty-control span{font-size:0.85rem; min-width:14px; text-align:center;}
+
+  .cart-remove{
+    width:28px;
+    height:28px;
+    border-radius:50%;
+    border:none;
+    background:transparent;
+    color:var(--text-muted);
+    font-size:1.1rem;
+    flex-shrink:0;
+  }
+
+  .cart-remove:hover{color:var(--danger);}
+
+  .cart-summary{padding:16px 0 20px;}
+
+  .cart-total-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:14px;
+    font-size:1rem;
+  }
+
+  .cart-total-row strong{color:var(--gold-light);}
+
+  .cart-clear-btn{
+    width:100%;
+    margin-top:10px;
+    padding:12px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    background:transparent;
+    color:var(--text-muted);
+    font-weight:600;
+    font-size:0.88rem;
+  }
+
+  .cart-clear-btn:hover{border-color:var(--text-muted); color:var(--text);}
+
   @media (min-width:600px){
     .category-grid{grid-template-columns:repeat(4, 1fr);}
     .product-grid{grid-template-columns:repeat(3, 1fr);}
@@ -464,14 +762,38 @@
 
 <header class="site-header">
   <div class="nav-wrap">
-    <div class="brand">
-      <img src="assets/logo.jpg" alt="Caps Tap">
-      <span>CAPS TAP</span>
+    <div class="nav-left">
+      <button id="menu-toggle" class="icon-btn" aria-label="Abrir menú de categorías" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="brand">
+        <img src="assets/logo.jpg" alt="Caps Tap">
+        <span>CAPS TAP</span>
+      </div>
     </div>
-    <a id="nav-whatsapp" class="nav-whatsapp" href="#" target="_blank" rel="noopener" aria-label="WhatsApp">
-      <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>
-    </a>
+    <div class="nav-icons">
+      <button id="search-toggle" class="icon-btn" aria-label="Buscar productos" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      </button>
+      <a id="user-link" class="icon-btn" href="admin.html" aria-label="Acceso administrador">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.5-4 4.5-6 7.5-6s6 2 7.5 6"/></svg>
+      </a>
+      <button id="cart-toggle" class="icon-btn" aria-label="Ver carrito de compras" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7.5h12l1 13H5z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/></svg>
+        <span id="cart-count" class="cart-badge" hidden>0</span>
+      </button>
+    </div>
   </div>
+
+  <div id="search-bar" class="search-bar" hidden>
+    <input type="search" id="search-input" placeholder="Buscar productos...">
+    <button id="search-close" aria-label="Cerrar búsqueda" type="button">&times;</button>
+  </div>
+
+  <nav id="mobile-menu" class="mobile-menu" hidden>
+    <p class="mobile-menu-title">Categorías</p>
+    <div id="mobile-menu-list" class="mobile-menu-list"></div>
+  </nav>
 </header>
 
 <section class="hero">
@@ -535,10 +857,36 @@
       <h3 id="modal-name"></h3>
       <p id="modal-price"></p>
       <p id="modal-desc"></p>
-      <a id="modal-whatsapp-btn" class="btn-whatsapp-big" href="#" target="_blank" rel="noopener">
-        <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>
-        Pedir por WhatsApp
-      </a>
+      <div class="modal-actions">
+        <button id="modal-add-cart" class="btn-add-cart" type="button">Agregar al carrito</button>
+        <a id="modal-whatsapp-btn" class="btn-whatsapp-big btn-block" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>
+          Pedir por WhatsApp
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="cart-modal" class="modal">
+  <div class="modal-backdrop"></div>
+  <div class="modal-card cart-card">
+    <button class="modal-close" id="cart-close" aria-label="Cerrar">&times;</button>
+    <div class="modal-body cart-body">
+      <h3>Tu carrito</h3>
+      <div id="cart-items"></div>
+      <p id="cart-empty" class="empty-msg" hidden>Aún no has agregado productos.</p>
+      <div id="cart-summary" class="cart-summary" hidden>
+        <div class="cart-total-row">
+          <span>Total</span>
+          <strong id="cart-total"></strong>
+        </div>
+        <a id="cart-whatsapp-btn" class="btn-whatsapp-big btn-block" href="#" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>
+          Enviar pedido por WhatsApp
+        </a>
+        <button id="cart-clear" class="cart-clear-btn" type="button">Vaciar carrito</button>
+      </div>
     </div>
   </div>
 </div>
@@ -547,6 +895,7 @@
 <script src="js/config.js"></script>
 <script src="js/supabase-client.js"></script>
 <script src="js/icons.js"></script>
+<script src="js/sample-data.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>
