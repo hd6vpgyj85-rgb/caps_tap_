@@ -505,21 +505,16 @@ function setupCart() {
 
 /* ---------- MENÚ DE CATEGORÍAS (móvil) ---------- */
 
-function renderMobileMenu(categories, onSelect) {
-  const list = document.getElementById('mobile-menu-list');
-  list.innerHTML = '';
+function categoryUrl(cat) {
+  return `categoria.html?c=${encodeURIComponent(cat.slug || cat.id)}`;
+}
 
-  categories.forEach((cat) => {
-    const item = document.createElement('button');
-    item.type = 'button';
-    item.className = 'mobile-menu-item';
-    item.innerHTML = `<span>${cat.name}</span>`;
-    item.addEventListener('click', () => {
-      closeMobileMenu();
-      onSelect(cat);
-    });
-    list.appendChild(item);
-  });
+function renderMobileMenu(categories) {
+  const list = document.getElementById('mobile-menu-list');
+  const all = '<a class="mobile-menu-item" href="tienda.html"><span>Todos los productos</span></a>';
+  list.innerHTML = all + categories
+    .map((cat) => `<a class="mobile-menu-item" href="${categoryUrl(cat)}"><span>${cat.name}</span></a>`)
+    .join('');
 }
 
 function setupMobileMenu() {

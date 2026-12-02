@@ -1,8 +1,8 @@
 const SAMPLE_CATEGORIES = [
-  { id: 'sample-cap', name: 'Gorras', icon: 'cap', sort_order: 1 },
-  { id: 'sample-shirt', name: 'Playeras', icon: 'shirt', sort_order: 2 },
-  { id: 'sample-hoodie', name: 'Hoodies', icon: 'hoodie', sort_order: 3 },
-  { id: 'sample-sandal', name: 'Crocs', icon: 'sandal', sort_order: 4 },
+  { id: 'sample-cap', slug: 'gorras', name: 'Gorras', icon: 'cap', sort_order: 1 },
+  { id: 'sample-shirt', slug: 'playeras', name: 'Playeras', icon: 'shirt', sort_order: 2 },
+  { id: 'sample-hoodie', slug: 'hoodies', name: 'Hoodies', icon: 'hoodie', sort_order: 3 },
+  { id: 'sample-sandal', slug: 'crocs', name: 'Crocs', icon: 'sandal', sort_order: 4 },
 ];
 
 const SAMPLE_PRODUCTS = [

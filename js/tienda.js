@@ -35,9 +35,7 @@ async function loadTiendaCategories() {
     tiendaCategories = SAMPLE_CATEGORIES;
   }
 
-  renderMobileMenu(tiendaCategories, (cat) => {
-    window.location.href = `index.html?categoria=${encodeURIComponent(cat.id)}#categorias`;
-  });
+  renderMobileMenu(tiendaCategories);
 }
 
 function categoryNameForIdTienda(id) {
