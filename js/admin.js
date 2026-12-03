@@ -1159,8 +1159,10 @@ let heroDevice = 'desktop';
 let heroChanged = false;
 let heroLoadToken = 0;
 let heroScale = 1;
+let heroNoImage = false;
 
 function normalizeHeroConfig(value) {
+  if (value && typeof value === 'object' && value.none) return { ...HERO_DEFAULTS, none: true };
   if (!value || typeof value !== 'object' || !value.image_url) return { ...HERO_DEFAULTS };
   const num = (v, d, min, max) => (Number.isFinite(Number(v)) ? clamp(Number(v), min, max) : d);
   return {
@@ -1180,6 +1182,7 @@ function setHeroImage(url, config, pendingBlob) {
     heroDisplayUrl = url;
     heroPendingBlob = pendingBlob || null;
     heroConfig = config;
+    heroNoImage = false;
     renderHeroPreview();
     return true;
   });
@@ -1200,6 +1203,17 @@ async function loadHeroSettings() {
 
   heroChanged = false;
   setHeroWarning('');
+
+  if (config.none) {
+    heroLoadToken++;
+    heroImg = null;
+    heroPendingBlob = null;
+    heroConfig = { ...HERO_DEFAULTS };
+    heroNoImage = true;
+    renderHeroPreview();
+    return;
+  }
+
   setHeroImage(config.image_url, config, null).catch(() => {
     setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null).catch(() => {});
     setHeroWarning('No pudimos abrir la foto guardada. Elige otra y vuelve a guardar.');
@@ -1270,8 +1284,18 @@ function renderHeroPreview() {
   stage.style.transform = `scale(${heroScale})`;
   frame.style.height = `${Math.round(device.h * heroScale)}px`;
 
+  const empty = heroNoImage || !heroImg;
+  hero.classList.toggle('no-image', heroNoImage);
+  frame.classList.toggle('no-image', empty);
+  document.getElementById('hero-controls').hidden = empty;
+  document.getElementById('hero-recenter').hidden = empty;
+  document.getElementById('hero-image-trigger').textContent = heroNoImage ? 'Elegir foto' : 'Cambiar foto';
+  const noneBtn = document.getElementById('hero-none');
+  noneBtn.hidden = heroNoImage && !heroImg;
+  noneBtn.textContent = heroNoImage ? 'Volver a poner la foto' : 'Sin imagen';
+
   const layout = heroLayout();
-  bg.style.backgroundImage = heroImg ? `url("${heroDisplayUrl}")` : 'none';
+  bg.style.backgroundImage = heroImg && !heroNoImage ? `url("${heroDisplayUrl}")` : 'none';
   bg.style.backgroundSize = `${Math.ceil(layout.dispW)}px ${Math.ceil(layout.dispH)}px`;
   bg.style.backgroundPosition = `${heroConfig.x}% ${heroConfig.y}%`;
 
@@ -1279,7 +1303,8 @@ function renderHeroPreview() {
   document.getElementById('hero-shade').value = String(heroConfig.shade);
   document.getElementById('hero-zoom-out').disabled = heroConfig.zoom <= 1.001;
   document.getElementById('hero-zoom-in').disabled = heroConfig.zoom >= HERO_ZOOM_MAX - 0.001;
-  document.getElementById('hero-reset').hidden = heroConfig.image_url === HERO_DEFAULTS.image_url && !heroPendingBlob;
+  const usingOriginal = heroConfig.image_url === HERO_DEFAULTS.image_url && !heroPendingBlob;
+  document.getElementById('hero-reset').hidden = heroNoImage ? (Boolean(heroImg) && usingOriginal) : usingOriginal;
 }
 
 function panHero(from, dx, dy) {
@@ -1340,7 +1365,7 @@ function setupHeroEditor() {
   };
 
   frame.addEventListener('pointerdown', (e) => {
-    if (!heroImg) return;
+    if (!heroImg || heroNoImage) return;
     e.preventDefault();
     frame.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1376,12 +1401,13 @@ function setupHeroEditor() {
   frame.addEventListener('pointercancel', end);
 
   frame.addEventListener('wheel', (e) => {
-    if (!heroImg) return;
+    if (!heroImg || heroNoImage) return;
     e.preventDefault();
     setHeroZoom(heroConfig.zoom * Math.exp(-e.deltaY * 0.0015));
   }, { passive: false });
 
   frame.addEventListener('keydown', (e) => {
+    if (!heroImg || heroNoImage) return;
     const step = 20;
     const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
     if (moves[e.key]) {
@@ -1411,6 +1437,13 @@ function setupHeroEditor() {
   document.getElementById('hero-recenter').addEventListener('click', () => {
     heroConfig = { ...heroConfig, x: 50, y: 50, zoom: 1 };
     heroChanged = true;
+    renderHeroPreview();
+  });
+
+  document.getElementById('hero-none').addEventListener('click', () => {
+    heroNoImage = !heroNoImage;
+    heroChanged = true;
+    setHeroWarning('');
     renderHeroPreview();
   });
 
@@ -1462,7 +1495,7 @@ async function saveHeroSettings() {
   try {
     let imageUrl = heroConfig.image_url;
 
-    if (heroPendingBlob) {
+    if (heroPendingBlob && !heroNoImage) {
       if (DEMO_MODE) {
         imageUrl = heroDisplayUrl;
       } else {
@@ -1477,7 +1510,7 @@ async function saveHeroSettings() {
       }
     }
 
-    const value = {
+    const value = heroNoImage ? { none: true } : {
       image_url: imageUrl,
       x: round(heroConfig.x),
       y: round(heroConfig.y),
@@ -1500,11 +1533,14 @@ async function saveHeroSettings() {
       }
     }
 
-    heroConfig = { ...heroConfig, image_url: imageUrl };
-    heroPendingBlob = null;
+    if (!heroNoImage) {
+      heroConfig = { ...heroConfig, image_url: imageUrl };
+      heroPendingBlob = null;
+    }
     heroChanged = false;
     renderHeroPreview();
-    showStatus(statusEl, DEMO_MODE ? 'Portada guardada (modo demo, no se guarda en Supabase).' : 'Portada guardada. Ya se ve así en tu tienda.', false);
+    const savedText = heroNoImage ? 'Portada guardada sin imagen.' : 'Portada guardada. Ya se ve así en tu tienda.';
+    showStatus(statusEl, DEMO_MODE ? 'Portada guardada (modo demo, no se guarda en Supabase).' : savedText, false);
   } finally {
     btn.disabled = false;
   }

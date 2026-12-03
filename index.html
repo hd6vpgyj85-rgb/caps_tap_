@@ -314,6 +314,12 @@
     pointer-events:none;
   }
 
+  .hero.no-image::before{
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(201,168,118,0.12) 0%, rgba(201,168,118,0.04) 38%, rgba(201,168,118,0) 65%),
+      linear-gradient(180deg, #161616 0%, var(--bg) 100%);
+  }
+
   .hero-inner{
     position:relative;
     z-index:2;

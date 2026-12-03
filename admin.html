@@ -1025,6 +1025,20 @@
 
   .hp-hero.mobile .hp-location{left:22px; bottom:26px; font-size:11.8px;}
 
+  .hero-controls[hidden], .hero-actions [hidden]{display:none;}
+
+  .hero-preview-frame.no-image{cursor:default;}
+
+  .hero-preview-frame.no-image .hero-drag-hint{display:none;}
+
+  .hp-hero.no-image .hp-bg{display:none;}
+
+  .hp-hero.no-image::before{
+    background:
+      radial-gradient(ellipse at 50% 42%, rgba(201,168,118,0.12) 0%, rgba(201,168,118,0.04) 38%, rgba(201,168,118,0) 65%),
+      linear-gradient(180deg, #161616 0%, #141414 100%);
+  }
+
   .hero-controls{display:grid; grid-template-columns:1fr; gap:6px 24px; margin-top:16px;}
 
   @media (min-width:700px){
@@ -1400,7 +1414,7 @@
           </div>
         </div>
 
-        <div class="hero-controls">
+        <div class="hero-controls" id="hero-controls">
           <div class="hero-control">
             <span class="hero-control-label">Zoom</span>
             <div class="cat-editor">
@@ -1422,10 +1436,11 @@
         <div class="hero-actions">
           <button type="button" id="hero-image-trigger" class="btn btn-ghost btn-small">Cambiar foto</button>
           <button type="button" id="hero-recenter" class="btn btn-ghost btn-small">Centrar</button>
+          <button type="button" id="hero-none" class="btn btn-ghost btn-small">Sin imagen</button>
           <button type="button" id="hero-reset" class="btn btn-ghost btn-small">Usar la foto original</button>
         </div>
         <input type="file" id="hero-image-input" accept="image/*" hidden>
-        <p class="field-hint">Recomendado: foto <strong>horizontal de 1920 × 1080 px</strong> o más grande. Deja lo importante cerca del centro: en celular se ve la parte central y en computadora se ve más ancha.</p>
+        <p class="field-hint">Recomendado: foto <strong>horizontal de 1920 × 1080 px</strong> o más grande. Deja lo importante cerca del centro: en celular se ve la parte central y en computadora se ve más ancha. Si prefieres una portada limpia, usa "Sin imagen".</p>
         <p id="hero-warning" class="field-hint cat-image-warning" hidden></p>
         <div class="form-actions hero-save">
           <button type="button" id="hero-save" class="btn btn-solid btn-block">Guardar portada</button>

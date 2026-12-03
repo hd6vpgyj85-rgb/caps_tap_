@@ -36,6 +36,7 @@ let heroState = null;
 let heroToken = 0;
 
 function normalizeHero(value) {
+  if (value && typeof value === 'object' && value.none) return { none: true };
   if (!value || typeof value !== 'object' || !value.image_url) return { ...HERO_DEFAULT };
   const num = (v, d, min, max) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : d);
   return {
@@ -63,6 +64,17 @@ function applyHero(cfg) {
   const bg = document.getElementById('hero-bg');
   if (!bg) return;
   const token = ++heroToken;
+  const hero = bg.closest('.hero');
+
+  if (cfg.none) {
+    heroState = null;
+    bg.classList.remove('loaded');
+    bg.style.backgroundImage = 'none';
+    hero.classList.add('no-image');
+    return;
+  }
+
+  hero.classList.remove('no-image');
   const probe = new Image();
   probe.onload = () => {
     if (token !== heroToken) return;
