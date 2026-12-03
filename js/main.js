@@ -23,10 +23,19 @@ async function init() {
   setupReveal();
 
   setupFeaturedCarousel();
+  setupHeroBackground();
 
   await loadCategories();
   renderQuickCategories(null);
   await loadShowcase();
+}
+
+function setupHeroBackground() {
+  const bg = document.getElementById('hero-bg');
+  if (!bg) return;
+  const probe = new Image();
+  probe.onload = () => bg.classList.add('loaded');
+  probe.src = 'assets/hero-tapachula.jpg';
 }
 
 async function loadCategories() {

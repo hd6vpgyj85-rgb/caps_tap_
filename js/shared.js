@@ -213,9 +213,9 @@ function ensureBuyGuide() {
           <h4>Entregas y envíos</h4>
           <ul class="guide-list">
             <li>${icon('<path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}<div><span class="guide-row"><strong>Entrega personal en Tapachula</strong><span class="guide-tag">Sin costo extra</span></span><p>Parque Miguel Hidalgo y Plaza Galerías.</p></div></li>
-            <li>${icon('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<div><strong>Envío a domicilio</strong><p>Costo extra según el domicilio.</p></div></li>
-            <li>${icon('<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>')}<div><strong>Envíos a todo México</strong><p>Costo extra según el lugar.</p></div></li>
-            <li>${icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18a14 14 0 010-18z"/>')}<div><strong>Envíos a Estados Unidos</strong><p>Costo extra según el estado.</p></div></li>
+            <li>${icon('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<div><strong>Envíos a domicilio</strong><p>Costo extra según el domicilio.</p></div></li>
+            <li>${icon('<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>')}<div><strong>Envíos a todo México</strong><span class="guide-carriers"><span>Estafeta</span><span>DHL</span></span></div></li>
+            <li>${icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18a14 14 0 010-18z"/>')}<div><strong>Envíos a Estados Unidos</strong><span class="guide-carriers"><span>DHL</span></span></div></li>
           </ul>
         </div>
         <div class="guide-section">
