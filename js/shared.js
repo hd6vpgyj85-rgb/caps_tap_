@@ -1121,6 +1121,39 @@ function renderMobileMenu(categories) {
   list.innerHTML = all + categories
     .map((cat) => `<a class="mobile-menu-item" href="${categoryUrl(cat)}"><span>${cat.name}</span></a>`)
     .join('');
+  renderDesktopNav(categories);
+}
+
+function renderDesktopNav(categories) {
+  const nav = document.getElementById('desktop-nav');
+  if (!nav) return;
+
+  const page = (window.location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
+  const currentCat = new URLSearchParams(window.location.search).get('c');
+
+  nav.innerHTML = '';
+  const add = (label, href, active) => {
+    const link = document.createElement('a');
+    link.className = 'desktop-nav-link' + (active ? ' active' : '');
+    link.href = href;
+    link.textContent = label;
+    if (active) link.setAttribute('aria-current', 'page');
+    nav.appendChild(link);
+  };
+
+  add('Inicio', 'index.html', page === 'index');
+  add('Tienda', 'tienda.html', page === 'tienda');
+  categories.forEach((cat) => {
+    const key = cat.slug || cat.id;
+    add(cat.name, categoryUrl(cat), page === 'categoria' && (currentCat === String(key) || currentCat === String(cat.id)));
+  });
+
+  const guide = document.createElement('button');
+  guide.type = 'button';
+  guide.className = 'desktop-nav-link';
+  guide.setAttribute('data-buy-guide', '');
+  guide.textContent = 'Cómo comprar';
+  nav.appendChild(guide);
 }
 
 function setupMobileMenu() {

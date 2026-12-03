@@ -163,6 +163,56 @@
     color:var(--gold-light);
   }
 
+  .desktop-nav{display:none;}
+
+  @media (min-width:900px){
+    .nav-wrap{padding:12px 28px; gap:24px;}
+    .site-header .brand{justify-self:start;}
+    .site-header .brand span{font-size:1.35rem;}
+    .desktop-nav{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:28px;
+      min-width:0;
+    }
+    .desktop-nav-link{
+      position:relative;
+      padding:8px 0;
+      border:none;
+      background:none;
+      color:#cfccc5;
+      font:inherit;
+      font-size:0.86rem;
+      font-weight:500;
+      letter-spacing:0.04em;
+      white-space:nowrap;
+      transition:color .2s ease;
+    }
+    .desktop-nav-link::after{
+      content:'';
+      position:absolute;
+      left:0;
+      right:0;
+      bottom:2px;
+      height:1.5px;
+      border-radius:2px;
+      background:var(--gold);
+      transform:scaleX(0);
+      transform-origin:center;
+      transition:transform .25s ease;
+    }
+    .desktop-nav-link:hover{color:var(--gold-light);}
+    .desktop-nav-link:hover::after, .desktop-nav-link.active::after{transform:scaleX(1);}
+    .desktop-nav-link.active{color:var(--gold-light);}
+    .nav-icons{gap:6px;}
+  }
+
+  @media (min-width:900px) and (max-width:1099px){
+    .desktop-nav{gap:20px;}
+    .desktop-nav-link[data-buy-guide]{display:none;}
+  }
+
   /* MOBILE CATEGORY MENU */
   .mobile-menu{
     position:absolute;
@@ -234,7 +284,7 @@
     inset:-2%;
     z-index:0;
     background:url('assets/hero-tapachula.jpg') center 38% / cover no-repeat;
-    filter:saturate(0.85) contrast(1.05);
+    filter:saturate(0.95) contrast(1.04);
     opacity:0;
     transform:scale(1.08);
     transition:opacity 1.2s ease;
@@ -256,8 +306,8 @@
     inset:0;
     z-index:1;
     background:
-      radial-gradient(ellipse at 50% 45%, rgba(14,14,14,0.45) 0%, rgba(14,14,14,0.78) 70%),
-      linear-gradient(180deg, rgba(20,20,20,0.55) 0%, rgba(20,20,20,0.62) 55%, var(--bg) 100%);
+      radial-gradient(ellipse at 50% 48%, rgba(14,14,14,0.38) 0%, rgba(14,14,14,0.12) 60%, rgba(14,14,14,0) 100%),
+      linear-gradient(180deg, rgba(20,20,20,0.32) 0%, rgba(20,20,20,0.2) 45%, rgba(20,20,20,0.55) 82%, var(--bg) 100%);
     pointer-events:none;
   }
 
@@ -268,24 +318,40 @@
   }
 
   .hero-location{
+    position:absolute;
+    left:22px;
+    bottom:26px;
+    z-index:2;
     display:inline-flex;
     align-items:center;
     gap:7px;
-    margin-bottom:18px;
-    padding:7px 14px 7px 11px;
-    border:1px solid rgba(232,211,163,0.35);
-    border-radius:999px;
-    background:rgba(14,14,14,0.55);
-    -webkit-backdrop-filter:blur(6px);
-    backdrop-filter:blur(6px);
-    color:var(--gold-light);
+    color:#f3ecdc;
     font-size:0.74rem;
     font-weight:600;
-    letter-spacing:0.12em;
+    letter-spacing:0.14em;
     text-transform:uppercase;
+    text-shadow:0 1px 10px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6);
+    opacity:0;
+    animation:rise .8s cubic-bezier(.2,.7,.2,1) .6s forwards;
   }
 
-  .hero-location svg{width:14px; height:14px; color:var(--gold);}
+  @media (min-width:900px){
+    .hero-location{left:36px; bottom:34px; font-size:0.78rem;}
+  }
+
+  .hero-location svg{width:15px; height:15px; color:var(--gold-light); filter:drop-shadow(0 1px 6px rgba(0,0,0,0.8));}
+
+  .hero .btn-primary{background:rgba(14,14,14,0.42); -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);}
+
+  .hero .btn-primary:hover{background:var(--gold);}
+
+  .hero .tagline{color:var(--gold-light);}
+
+  @media (min-width:900px){
+    .hero .tagline{font-size:1.3rem;}
+  }
+
+  .hero h1, .hero .tagline, .hero-desc{text-shadow:0 2px 14px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.5);}
 
   .hero h1{
     font-family:'Permanent Marker', cursive;
@@ -2091,9 +2157,14 @@
     <button id="menu-toggle" class="icon-btn" aria-label="Abrir menú de categorías" type="button">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
-    <div class="brand">
+    <a class="brand" href="index.html">
       <span>CAPS TAP</span>
-    </div>
+    </a>
+    <nav id="desktop-nav" class="desktop-nav" aria-label="Navegación principal">
+      <a class="desktop-nav-link" href="index.html">Inicio</a>
+      <a class="desktop-nav-link" href="tienda.html">Tienda</a>
+      <button type="button" class="desktop-nav-link" data-buy-guide>Cómo comprar</button>
+    </nav>
     <div class="nav-icons">
       <a id="search-link" class="icon-btn" href="tienda.html" aria-label="Buscar productos">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
@@ -2117,12 +2188,12 @@
 <section class="hero">
   <span class="hero-bg" id="hero-bg" aria-hidden="true"></span>
   <div class="hero-inner">
-    <span class="hero-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Somos de Tapachula, Chiapas</span>
     <h1>CAPS TAP</h1>
     <p class="tagline">más que un accesorio</p>
     <p class="hero-desc">Gorras, playeras, hoodies y crocs con actitud propia.</p>
     <a class="btn-primary" href="#accesos">Ver colección</a>
   </div>
+  <span class="hero-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Somos de Tapachula, Chiapas</span>
 </section>
 
 <div class="marquee" aria-hidden="true">
