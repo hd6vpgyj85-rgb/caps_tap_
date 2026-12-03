@@ -34,12 +34,21 @@ create table if not exists products (
   created_at timestamptz not null default now()
 );
 
+create table if not exists site_settings (
+  key text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
 alter table categories enable row level security;
+alter table site_settings enable row level security;
 alter table products enable row level security;
 
 grant usage on schema public to anon, authenticated;
 grant select on public.categories, public.products to anon, authenticated;
 grant insert, update, delete on public.categories, public.products to authenticated;
+grant select on public.site_settings to anon, authenticated;
+grant insert, update, delete on public.site_settings to authenticated;
 
 create policy "Lectura publica categorias" on categories for select using (true);
 create policy "Lectura publica productos" on products for select using (true);
@@ -49,6 +58,12 @@ create policy "Admin gestiona categorias" on categories for all
   with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
 create policy "Admin gestiona productos" on products for all
+  using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
+  with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
+
+create policy "Lectura publica ajustes" on site_settings for select using (true);
+
+create policy "Admin gestiona ajustes" on site_settings for all
   using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
   with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 

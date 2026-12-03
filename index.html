@@ -283,7 +283,10 @@
     position:absolute;
     inset:-2%;
     z-index:0;
-    background:url('assets/hero-tapachula.jpg') center 38% / cover no-repeat;
+    background-color:var(--bg);
+    background-repeat:no-repeat;
+    background-size:cover;
+    background-position:50% 38%;
     filter:saturate(0.95) contrast(1.04);
     opacity:0;
     transform:scale(1.08);
@@ -306,8 +309,8 @@
     inset:0;
     z-index:1;
     background:
-      radial-gradient(ellipse at 50% 48%, rgba(14,14,14,0.38) 0%, rgba(14,14,14,0.12) 60%, rgba(14,14,14,0) 100%),
-      linear-gradient(180deg, rgba(20,20,20,0.32) 0%, rgba(20,20,20,0.2) 45%, rgba(20,20,20,0.55) 82%, var(--bg) 100%);
+      radial-gradient(ellipse at 50% 48%, rgba(14,14,14,calc(0.38 * var(--hero-shade, 1))) 0%, rgba(14,14,14,calc(0.12 * var(--hero-shade, 1))) 60%, rgba(14,14,14,0) 100%),
+      linear-gradient(180deg, rgba(20,20,20,calc(0.32 * var(--hero-shade, 1))) 0%, rgba(20,20,20,calc(0.2 * var(--hero-shade, 1))) 45%, rgba(20,20,20,calc(0.55 * var(--hero-shade, 1))) 82%, var(--bg) 100%);
     pointer-events:none;
   }
 

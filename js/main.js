@@ -30,12 +30,78 @@ async function init() {
   await loadShowcase();
 }
 
-function setupHeroBackground() {
+const HERO_DEFAULT = { image_url: 'assets/hero-tapachula.jpg', x: 50, y: 38, zoom: 1, shade: 1 };
+const HERO_CACHE_KEY = 'caps_tap_hero';
+let heroState = null;
+let heroToken = 0;
+
+function normalizeHero(value) {
+  if (!value || typeof value !== 'object' || !value.image_url) return { ...HERO_DEFAULT };
+  const num = (v, d, min, max) => (Number.isFinite(Number(v)) ? Math.min(max, Math.max(min, Number(v))) : d);
+  return {
+    image_url: String(value.image_url),
+    x: num(value.x, 50, 0, 100),
+    y: num(value.y, 50, 0, 100),
+    zoom: num(value.zoom, 1, 1, 3),
+    shade: num(value.shade, 1, 0, 2.5),
+  };
+}
+
+function layoutHero() {
+  const bg = document.getElementById('hero-bg');
+  if (!bg || !heroState) return;
+  const { cfg, iw, ih } = heroState;
+  const w = bg.offsetWidth;
+  const h = bg.offsetHeight;
+  if (!w || !h) return;
+  const scale = Math.max(w / iw, h / ih) * cfg.zoom;
+  bg.style.backgroundSize = `${Math.ceil(iw * scale)}px ${Math.ceil(ih * scale)}px`;
+  bg.style.backgroundPosition = `${cfg.x}% ${cfg.y}%`;
+}
+
+function applyHero(cfg) {
   const bg = document.getElementById('hero-bg');
   if (!bg) return;
+  const token = ++heroToken;
   const probe = new Image();
-  probe.onload = () => bg.classList.add('loaded');
-  probe.src = 'assets/hero-tapachula.jpg';
+  probe.onload = () => {
+    if (token !== heroToken) return;
+    heroState = { cfg, iw: probe.naturalWidth, ih: probe.naturalHeight };
+    bg.style.backgroundImage = `url("${cfg.image_url}")`;
+    bg.closest('.hero').style.setProperty('--hero-shade', String(cfg.shade));
+    layoutHero();
+    bg.classList.add('loaded');
+  };
+  probe.onerror = () => {
+    if (token === heroToken && cfg.image_url !== HERO_DEFAULT.image_url) applyHero({ ...HERO_DEFAULT });
+  };
+  probe.src = cfg.image_url;
+}
+
+async function setupHeroBackground() {
+  if (!document.getElementById('hero-bg')) return;
+  window.addEventListener('resize', layoutHero);
+
+  let cached = null;
+  try { cached = JSON.parse(localStorage.getItem(HERO_CACHE_KEY)); } catch (e) { cached = null; }
+  const cachedCfg = cached ? normalizeHero(cached) : null;
+  if (cachedCfg) applyHero(cachedCfg);
+
+  const { data, error } = await withTimeout(
+    supabaseClient.from('site_settings').select('value').eq('key', 'hero').limit(1),
+    4000
+  );
+
+  let cfg;
+  if (error) {
+    cfg = cachedCfg || { ...HERO_DEFAULT };
+  } else {
+    const row = Array.isArray(data) ? data[0] : data;
+    cfg = normalizeHero(row && row.value);
+    try { localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(cfg)); } catch (e) {}
+  }
+
+  if (!cachedCfg || JSON.stringify(cachedCfg) !== JSON.stringify(cfg)) applyHero(cfg);
 }
 
 async function loadCategories() {

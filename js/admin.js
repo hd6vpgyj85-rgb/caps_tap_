@@ -29,6 +29,7 @@ async function init() {
   setupLogin();
   setupLogout();
   setupCategoryForm();
+  setupHeroEditor();
   setupProductForm();
   setupImagePicker();
   setupProductToolbar();
@@ -72,6 +73,7 @@ async function showDashboard(email) {
 
   setGreeting();
   await loadCategories();
+  loadHeroSettings();
   await loadProducts();
 }
 
@@ -211,6 +213,7 @@ async function loadCategories() {
   allCategories = data;
   renderCategoriesList(allCategories);
   renderCategoryOptions(allCategories);
+  renderHeroHeader();
   updateStats();
 }
 
@@ -1138,3 +1141,371 @@ document.addEventListener('change', (e) => {
     if (row) row.classList.remove('lit');
   }, { once: true });
 });
+
+/* ---------- PORTADA ---------- */
+
+const HERO_DEFAULTS = { image_url: 'assets/hero-tapachula.jpg', x: 50, y: 38, zoom: 1, shade: 1 };
+const HERO_DEVICES = {
+  desktop: { w: 1440, h: 900, header: 68 },
+  mobile: { w: 390, h: 780, header: 62 },
+};
+const HERO_ZOOM_MAX = 2.5;
+
+let heroConfig = { ...HERO_DEFAULTS };
+let heroImg = null;
+let heroDisplayUrl = HERO_DEFAULTS.image_url;
+let heroPendingBlob = null;
+let heroDevice = 'desktop';
+let heroChanged = false;
+let heroLoadToken = 0;
+let heroScale = 1;
+
+function normalizeHeroConfig(value) {
+  if (!value || typeof value !== 'object' || !value.image_url) return { ...HERO_DEFAULTS };
+  const num = (v, d, min, max) => (Number.isFinite(Number(v)) ? clamp(Number(v), min, max) : d);
+  return {
+    image_url: String(value.image_url),
+    x: num(value.x, 50, 0, 100),
+    y: num(value.y, 50, 0, 100),
+    zoom: num(value.zoom, 1, 1, 3),
+    shade: num(value.shade, 1, 0, 2.5),
+  };
+}
+
+function setHeroImage(url, config, pendingBlob) {
+  const token = ++heroLoadToken;
+  return loadImageElement(url, false).then((img) => {
+    if (token !== heroLoadToken) return false;
+    heroImg = img;
+    heroDisplayUrl = url;
+    heroPendingBlob = pendingBlob || null;
+    heroConfig = config;
+    renderHeroPreview();
+    return true;
+  });
+}
+
+async function loadHeroSettings() {
+  let config = { ...HERO_DEFAULTS };
+
+  if (DEMO_MODE) {
+    try { config = normalizeHeroConfig(JSON.parse(localStorage.getItem('caps_tap_hero_demo'))); } catch (e) { config = { ...HERO_DEFAULTS }; }
+  } else {
+    const { data, error } = await withTimeout(supabaseClient.from('site_settings').select('value').eq('key', 'hero').limit(1));
+    if (!error) {
+      const row = Array.isArray(data) ? data[0] : data;
+      config = normalizeHeroConfig(row && row.value);
+    }
+  }
+
+  heroChanged = false;
+  setHeroWarning('');
+  setHeroImage(config.image_url, config, null).catch(() => {
+    setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null).catch(() => {});
+    setHeroWarning('No pudimos abrir la foto guardada. Elige otra y vuelve a guardar.');
+  });
+}
+
+function setHeroWarning(text) {
+  const el = document.getElementById('hero-warning');
+  el.textContent = text;
+  el.hidden = !text;
+}
+
+function heroIcon(path) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
+function renderHeroHeader() {
+  const header = document.getElementById('hp-header');
+  const device = HERO_DEVICES[heroDevice];
+  const icons = `<span class="hp-icons">${heroIcon('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>')}${heroIcon('<circle cx="12" cy="8" r="3.5"/><path d="M4.5 20c1.5-4 4.5-6 7.5-6s6 2 7.5 6"/>')}${heroIcon('<path d="M6 7.5h12l1 13H5z"/><path d="M9 7.5V6a3 3 0 0 1 6 0v1.5"/>')}</span>`;
+  header.style.height = `${device.header}px`;
+  header.classList.toggle('mobile', heroDevice === 'mobile');
+
+  if (heroDevice === 'mobile') {
+    header.innerHTML = `<span class="hp-menu">${heroIcon('<path d="M4 7h16M4 12h16M4 17h16"/>')}</span><span class="hp-brand">CAPS TAP</span>${icons}`;
+  } else {
+    const names = ['Inicio', 'Tienda'].concat(allCategories.map((c) => c.name)).concat('Cómo comprar');
+    const links = document.createElement('span');
+    links.className = 'hp-links';
+    names.forEach((n) => {
+      const span = document.createElement('span');
+      span.textContent = n;
+      links.appendChild(span);
+    });
+    header.innerHTML = '<span class="hp-brand">CAPS TAP</span>';
+    header.appendChild(links);
+    header.insertAdjacentHTML('beforeend', icons);
+  }
+}
+
+function heroLayout() {
+  const device = HERO_DEVICES[heroDevice];
+  const heroH = device.h - device.header;
+  const bgW = device.w * 1.04;
+  const bgH = heroH * 1.04;
+  if (!heroImg) return { bgW, bgH, dispW: bgW, dispH: bgH };
+  const scale = Math.max(bgW / heroImg.naturalWidth, bgH / heroImg.naturalHeight) * heroConfig.zoom;
+  return { bgW, bgH, dispW: heroImg.naturalWidth * scale, dispH: heroImg.naturalHeight * scale };
+}
+
+function renderHeroPreview() {
+  const frame = document.getElementById('hero-preview-frame');
+  const stage = document.getElementById('hp-stage');
+  const hero = document.getElementById('hp-hero');
+  const bg = document.getElementById('hp-bg');
+  if (!frame || !stage) return;
+
+  const device = HERO_DEVICES[heroDevice];
+  frame.classList.toggle('mobile', heroDevice === 'mobile');
+  stage.style.width = `${device.w}px`;
+  stage.style.height = `${device.h}px`;
+  hero.style.height = `${device.h - device.header}px`;
+  hero.classList.toggle('mobile', heroDevice === 'mobile');
+  hero.style.setProperty('--hero-shade', String(heroConfig.shade));
+
+  const width = frame.clientWidth;
+  heroScale = width > 0 ? width / device.w : 1;
+  stage.style.transform = `scale(${heroScale})`;
+  frame.style.height = `${Math.round(device.h * heroScale)}px`;
+
+  const layout = heroLayout();
+  bg.style.backgroundImage = heroImg ? `url("${heroDisplayUrl}")` : 'none';
+  bg.style.backgroundSize = `${Math.ceil(layout.dispW)}px ${Math.ceil(layout.dispH)}px`;
+  bg.style.backgroundPosition = `${heroConfig.x}% ${heroConfig.y}%`;
+
+  document.getElementById('hero-zoom').value = String(heroConfig.zoom);
+  document.getElementById('hero-shade').value = String(heroConfig.shade);
+  document.getElementById('hero-zoom-out').disabled = heroConfig.zoom <= 1.001;
+  document.getElementById('hero-zoom-in').disabled = heroConfig.zoom >= HERO_ZOOM_MAX - 0.001;
+  document.getElementById('hero-reset').hidden = heroConfig.image_url === HERO_DEFAULTS.image_url && !heroPendingBlob;
+}
+
+function panHero(from, dx, dy) {
+  const layout = heroLayout();
+  const freeX = layout.dispW - layout.bgW;
+  const freeY = layout.dispH - layout.bgH;
+  const ux = dx / heroScale;
+  const uy = dy / heroScale;
+  return {
+    x: freeX > 1 ? clamp(from.x - (ux / freeX) * 100, 0, 100) : from.x,
+    y: freeY > 1 ? clamp(from.y - (uy / freeY) * 100, 0, 100) : from.y,
+  };
+}
+
+function setHeroZoom(z) {
+  if (!Number.isFinite(z)) return;
+  heroConfig = { ...heroConfig, zoom: clamp(z, 1, HERO_ZOOM_MAX) };
+  heroChanged = true;
+  renderHeroPreview();
+}
+
+function setupHeroEditor() {
+  const frame = document.getElementById('hero-preview-frame');
+  if (!frame) return;
+
+  renderHeroHeader();
+
+  document.querySelectorAll('.hero-device').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      heroDevice = btn.dataset.device;
+      document.querySelectorAll('.hero-device').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('active', active);
+        b.setAttribute('aria-selected', active ? 'true' : 'false');
+      });
+      renderHeroHeader();
+      renderHeroPreview();
+      setTimeout(renderHeroPreview, 380);
+    });
+  });
+
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => renderHeroPreview()).observe(frame);
+  } else {
+    window.addEventListener('resize', renderHeroPreview);
+  }
+
+  const pointers = new Map();
+  let start = null;
+  const begin = () => {
+    const pts = [...pointers.values()];
+    start = {
+      cfg: { ...heroConfig },
+      x: pts[0].x,
+      y: pts[0].y,
+      dist: pts.length > 1 ? Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y) : 0,
+    };
+  };
+
+  frame.addEventListener('pointerdown', (e) => {
+    if (!heroImg) return;
+    e.preventDefault();
+    frame.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    frame.classList.add('dragging');
+    begin();
+  });
+
+  frame.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId) || !start) return;
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pts = [...pointers.values()];
+    if (pts.length > 1 && start.dist > 0) {
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      heroConfig = { ...heroConfig, zoom: clamp(start.cfg.zoom * (dist / start.dist), 1, HERO_ZOOM_MAX) };
+    } else {
+      heroConfig = { ...heroConfig, ...panHero(start.cfg, pts[0].x - start.x, pts[0].y - start.y) };
+    }
+    heroChanged = true;
+    renderHeroPreview();
+  });
+
+  const end = (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) {
+      frame.classList.remove('dragging');
+      start = null;
+    } else {
+      begin();
+    }
+  };
+  frame.addEventListener('pointerup', end);
+  frame.addEventListener('pointercancel', end);
+
+  frame.addEventListener('wheel', (e) => {
+    if (!heroImg) return;
+    e.preventDefault();
+    setHeroZoom(heroConfig.zoom * Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  frame.addEventListener('keydown', (e) => {
+    const step = 20;
+    const moves = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] };
+    if (moves[e.key]) {
+      e.preventDefault();
+      heroConfig = { ...heroConfig, ...panHero(heroConfig, moves[e.key][0] * heroScale, moves[e.key][1] * heroScale) };
+      heroChanged = true;
+      renderHeroPreview();
+    } else if (e.key === '+' || e.key === '=') {
+      e.preventDefault();
+      setHeroZoom(heroConfig.zoom + 0.1);
+    } else if (e.key === '-') {
+      e.preventDefault();
+      setHeroZoom(heroConfig.zoom - 0.1);
+    }
+  });
+
+  document.getElementById('hero-zoom').addEventListener('input', (e) => setHeroZoom(parseFloat(e.target.value)));
+  document.getElementById('hero-zoom-out').addEventListener('click', () => setHeroZoom(heroConfig.zoom - 0.25));
+  document.getElementById('hero-zoom-in').addEventListener('click', () => setHeroZoom(heroConfig.zoom + 0.25));
+
+  document.getElementById('hero-shade').addEventListener('input', (e) => {
+    heroConfig = { ...heroConfig, shade: clamp(parseFloat(e.target.value) || 0, 0, 2.5) };
+    heroChanged = true;
+    renderHeroPreview();
+  });
+
+  document.getElementById('hero-recenter').addEventListener('click', () => {
+    heroConfig = { ...heroConfig, x: 50, y: 50, zoom: 1 };
+    heroChanged = true;
+    renderHeroPreview();
+  });
+
+  document.getElementById('hero-reset').addEventListener('click', () => {
+    setHeroWarning('');
+    setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null)
+      .then(() => { heroChanged = true; })
+      .catch(() => setHeroWarning('No pudimos cargar la foto original.'));
+  });
+
+  const input = document.getElementById('hero-image-input');
+  document.getElementById('hero-image-trigger').addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files && input.files[0];
+    input.value = '';
+    if (!file) return;
+
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await loadImageElement(url, false);
+      const blob = await compressOriginal(img);
+      const ok = await setHeroImage(url, { ...heroConfig, image_url: url, x: 50, y: 50, zoom: 1 }, blob);
+      if (!ok) return;
+      heroChanged = true;
+
+      const w = img.naturalWidth;
+      const h = img.naturalHeight;
+      if (h > w) {
+        setHeroWarning(`Tu foto es vertical (${w} × ${h} px). En computadora se recorta mucho; si tienes una horizontal, se verá mejor.`);
+      } else if (w < 1280) {
+        setHeroWarning(`Tu foto mide ${w} × ${h} px. En computadora puede verse un poco borrosa; lo ideal es 1920 × 1080 px o más.`);
+      } else {
+        setHeroWarning('');
+      }
+    } catch (err) {
+      setHeroWarning('No pudimos leer esa imagen. Prueba con otra en JPG o PNG.');
+    }
+  });
+
+  document.getElementById('hero-save').addEventListener('click', saveHeroSettings);
+}
+
+async function saveHeroSettings() {
+  const statusEl = document.getElementById('hero-status');
+  const btn = document.getElementById('hero-save');
+  const round = (n) => Math.round(n * 100) / 100;
+
+  btn.disabled = true;
+  try {
+    let imageUrl = heroConfig.image_url;
+
+    if (heroPendingBlob) {
+      if (DEMO_MODE) {
+        imageUrl = heroDisplayUrl;
+      } else {
+        showStatus(statusEl, 'Subiendo foto...', false);
+        const path = `hero/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const { error: upErr } = await supabaseClient.storage.from('products').upload(path, heroPendingBlob, { contentType: 'image/jpeg' });
+        if (upErr) {
+          showStatus(statusEl, 'No se pudo subir la foto: ' + friendlyDbError(upErr), true);
+          return;
+        }
+        imageUrl = supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl;
+      }
+    }
+
+    const value = {
+      image_url: imageUrl,
+      x: round(heroConfig.x),
+      y: round(heroConfig.y),
+      zoom: round(heroConfig.zoom),
+      shade: round(heroConfig.shade),
+    };
+
+    if (DEMO_MODE) {
+      try { localStorage.setItem('caps_tap_hero_demo', JSON.stringify(value)); } catch (e) {}
+    } else {
+      const { error } = await supabaseClient
+        .from('site_settings')
+        .upsert({ key: 'hero', value, updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (error) {
+        const missing = /site_settings|relation|schema cache|does not exist/i.test(error.message || '');
+        showStatus(statusEl, missing
+          ? 'Falta un paso en Supabase: ejecuta supabase/add_site_settings.sql en el SQL Editor y vuelve a guardar.'
+          : 'Error al guardar: ' + friendlyDbError(error), true);
+        return;
+      }
+    }
+
+    heroConfig = { ...heroConfig, image_url: imageUrl };
+    heroPendingBlob = null;
+    heroChanged = false;
+    renderHeroPreview();
+    showStatus(statusEl, DEMO_MODE ? 'Portada guardada (modo demo, no se guarda en Supabase).' : 'Portada guardada. Ya se ve así en tu tienda.', false);
+  } finally {
+    btn.disabled = false;
+  }
+}

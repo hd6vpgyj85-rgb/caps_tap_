@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#141414">
 <link rel="icon" href="assets/logo.jpg">
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Permanent+Marker&family=Playfair+Display:ital,wght@0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   :root{
     --bg: #141414;
@@ -842,6 +842,205 @@
     }
   }
 
+  .hero-panel{margin-bottom:20px;}
+
+  .hero-panel-head{display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:14px; margin-bottom:16px;}
+
+  .hero-panel-head h2{margin-bottom:6px;}
+
+  .hero-panel-head .field-hint{max-width:560px; margin-top:0;}
+
+  .hero-device-tabs{display:inline-flex; padding:4px; gap:4px; border:1px solid var(--border); border-radius:999px; background:var(--bg);}
+
+  .hero-device{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    padding:8px 14px;
+    border:none;
+    border-radius:999px;
+    background:transparent;
+    color:var(--text-muted);
+    font:inherit;
+    font-size:0.82rem;
+    font-weight:600;
+    transition:background .2s ease, color .2s ease;
+  }
+
+  .hero-device svg{width:16px; height:16px;}
+
+  .hero-device.active{background:var(--gold); color:#15130d;}
+
+  .hero-preview-wrap{display:flex; justify-content:center; padding:clamp(10px, 3vw, 22px); border-radius:16px; background:#0c0c0d; border:1px solid var(--border);}
+
+  .hero-preview-frame{
+    position:relative;
+    width:100%;
+    overflow:hidden;
+    border-radius:10px;
+    border:1px solid #2a2a2a;
+    box-shadow:0 18px 40px rgba(0,0,0,0.45);
+    cursor:grab;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+    max-width:780px;
+    transition:max-width .35s ease, border-radius .35s ease;
+  }
+
+  .hero-preview-frame.mobile{max-width:300px; border-radius:28px; border:6px solid #222;}
+
+  .hero-preview-frame:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+
+  .hero-preview-frame.dragging{cursor:grabbing;}
+
+  .hero-preview-frame.dragging .cat-preview-grid{opacity:1;}
+
+  .hero-preview-frame .cat-preview-grid{z-index:5;}
+
+  .hero-drag-hint{
+    position:absolute;
+    right:10px;
+    bottom:10px;
+    z-index:6;
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:5px 10px;
+    border-radius:999px;
+    background:rgba(10,10,10,0.62);
+    color:#f1ede4;
+    font-size:0.7rem;
+    pointer-events:none;
+    transition:opacity .2s ease;
+  }
+
+  .hero-drag-hint svg{width:13px; height:13px;}
+
+  .hero-preview-frame.dragging .hero-drag-hint{opacity:0;}
+
+  .hp-stage{
+    position:absolute;
+    left:0;
+    top:0;
+    transform-origin:0 0;
+    background:#141414;
+    font-family:'Inter', sans-serif;
+    pointer-events:none;
+  }
+
+  .hp-header{
+    position:relative;
+    z-index:3;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:24px;
+    padding:0 28px;
+    background:rgba(20,20,20,0.96);
+    border-bottom:1px solid #2d2d2d;
+  }
+
+  .hp-brand{font-family:'Playfair Display', serif; font-weight:700; font-size:21.6px; letter-spacing:0.08em; color:#e8d3a3;}
+
+  .hp-links{display:flex; gap:28px; color:#cfccc5; font-size:13.8px; font-weight:500; letter-spacing:0.04em;}
+
+  .hp-links span:first-child{color:#e8d3a3; box-shadow:inset 0 -1.5px 0 #c9a876; padding-bottom:4px;}
+
+  .hp-icons{display:flex; gap:22px; color:#f3f1ec;}
+
+  .hp-icons svg, .hp-menu svg{width:20px; height:20px;}
+
+  .hp-header.mobile{padding:0 16px; display:grid; grid-template-columns:1fr auto 1fr;}
+
+  .hp-header.mobile .hp-brand{font-size:20.8px;}
+
+  .hp-header.mobile .hp-icons{justify-self:end; gap:18px;}
+
+  .hp-menu{color:#f3f1ec; display:flex;}
+
+  .hp-hero{position:relative; display:flex; align-items:center; justify-content:center; overflow:hidden; text-align:center; padding:70px 20px 60px;}
+
+  .hp-hero.mobile{padding:50px 20px 40px;}
+
+  .hp-bg{
+    position:absolute;
+    inset:-2%;
+    z-index:0;
+    background-color:#141414;
+    background-repeat:no-repeat;
+    filter:saturate(0.95) contrast(1.04);
+    transform:scale(1.08);
+  }
+
+  .hp-hero::before{
+    content:'';
+    position:absolute;
+    inset:0;
+    z-index:1;
+    background:
+      radial-gradient(ellipse at 50% 48%, rgba(14,14,14,calc(0.38 * var(--hero-shade, 1))) 0%, rgba(14,14,14,calc(0.12 * var(--hero-shade, 1))) 60%, rgba(14,14,14,0) 100%),
+      linear-gradient(180deg, rgba(20,20,20,calc(0.32 * var(--hero-shade, 1))) 0%, rgba(20,20,20,calc(0.2 * var(--hero-shade, 1))) 45%, rgba(20,20,20,calc(0.55 * var(--hero-shade, 1))) 82%, #141414 100%);
+  }
+
+  .hp-inner{position:relative; z-index:2; max-width:560px;}
+
+  .hp-inner h1{
+    font-family:'Permanent Marker', cursive;
+    font-weight:400;
+    font-size:73.6px;
+    line-height:1.05;
+    color:#e8d3a3;
+    margin:0 0 10px;
+    text-shadow:0 2px 14px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.5);
+  }
+
+  .hp-tagline{font-family:'Playfair Display', serif; font-style:italic; font-weight:500; color:#e8d3a3; font-size:20.8px; margin:0 0 16px; text-shadow:0 2px 14px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.5);}
+
+  .hp-desc{color:#c9c6bf; max-width:460px; margin:0 auto 28px; font-size:16px; line-height:1.5; text-shadow:0 2px 14px rgba(0,0,0,0.75), 0 0 2px rgba(0,0,0,0.5);}
+
+  .hp-btn{display:inline-block; padding:14px 32px; border:1px solid #c9a876; border-radius:999px; color:#e8d3a3; font-size:16px; font-weight:600; letter-spacing:0.03em; background:rgba(14,14,14,0.42);}
+
+  .hp-hero.mobile .hp-inner h1{font-size:44.8px;}
+
+  .hp-hero.mobile .hp-tagline{font-size:17.6px;}
+
+  .hp-location{
+    position:absolute;
+    left:36px;
+    bottom:34px;
+    z-index:2;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    color:#f3ecdc;
+    font-size:12.5px;
+    font-weight:600;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    text-shadow:0 1px 10px rgba(0,0,0,0.85), 0 0 2px rgba(0,0,0,0.6);
+  }
+
+  .hp-location svg{width:15px; height:15px; color:#e8d3a3;}
+
+  .hp-hero.mobile .hp-location{left:22px; bottom:26px; font-size:11.8px;}
+
+  .hero-controls{display:grid; grid-template-columns:1fr; gap:6px 24px; margin-top:16px;}
+
+  @media (min-width:700px){
+    .hero-controls{grid-template-columns:1fr 1fr;}
+  }
+
+  .hero-control-label{display:block; color:var(--text-muted); font-size:0.8rem; font-weight:600; margin-top:6px;}
+
+  .hero-control .cat-editor{margin-top:6px;}
+
+  .hero-range-end{color:var(--text-muted); font-size:0.75rem; flex:0 0 auto;}
+
+  .hero-actions{display:flex; flex-wrap:wrap; gap:8px; margin-top:16px;}
+
+  .hero-save{max-width:360px;}
+
   .cat-preview{
     position:relative;
     display:flex;
@@ -1160,6 +1359,80 @@
     <section id="tab-categorias" class="admin-tab">
       <p class="page-title">Caps Tap</p>
       <h1 class="page-heading">Categorías</h1>
+      <div class="panel hero-panel">
+        <div class="hero-panel-head">
+          <div>
+            <h2>Portada de la tienda</h2>
+            <p class="field-hint">Es la foto grande que se ve al entrar a tu tienda. Arrástrala para acomodarla, usa el zoom y revisa cómo se ve en computadora y en celular antes de guardar.</p>
+          </div>
+          <div class="hero-device-tabs" role="tablist" aria-label="Vista previa">
+            <button type="button" class="hero-device active" data-device="desktop" role="tab" aria-selected="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+              Computadora
+            </button>
+            <button type="button" class="hero-device" data-device="mobile" role="tab" aria-selected="false">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>
+              Celular
+            </button>
+          </div>
+        </div>
+
+        <div class="hero-preview-wrap">
+          <div class="hero-preview-frame" id="hero-preview-frame" tabindex="0" aria-label="Vista previa de la portada. Arrastra para acomodar la foto.">
+            <div class="hp-stage" id="hp-stage">
+              <div class="hp-header" id="hp-header"></div>
+              <div class="hp-hero" id="hp-hero">
+                <span class="hp-bg" id="hp-bg"></span>
+                <div class="hp-inner">
+                  <h1>CAPS TAP</h1>
+                  <p class="hp-tagline">más que un accesorio</p>
+                  <p class="hp-desc">Gorras, playeras, hoodies y crocs con actitud propia.</p>
+                  <span class="hp-btn">Ver colección</span>
+                </div>
+                <span class="hp-location"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>Somos de Tapachula, Chiapas</span>
+              </div>
+            </div>
+            <span class="cat-preview-grid" aria-hidden="true"></span>
+            <span class="hero-drag-hint" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18M12 3l-3 3M12 3l3 3M12 21l-3-3M12 21l3-3M3 12l3-3M3 12l3 3M21 12l-3-3M21 12l-3 3"/></svg>
+              Arrastra para acomodar
+            </span>
+          </div>
+        </div>
+
+        <div class="hero-controls">
+          <div class="hero-control">
+            <span class="hero-control-label">Zoom</span>
+            <div class="cat-editor">
+              <button type="button" class="cat-zoom-btn" id="hero-zoom-out" aria-label="Alejar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
+              <input type="range" id="hero-zoom" min="1" max="2.5" step="0.01" value="1" aria-label="Zoom de la portada">
+              <button type="button" class="cat-zoom-btn" id="hero-zoom-in" aria-label="Acercar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+            </div>
+          </div>
+          <div class="hero-control">
+            <span class="hero-control-label">Oscurecer la foto</span>
+            <div class="cat-editor">
+              <span class="hero-range-end">Menos</span>
+              <input type="range" id="hero-shade" min="0" max="2.2" step="0.05" value="1" aria-label="Qué tan oscura se ve la foto">
+              <span class="hero-range-end">Más</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <button type="button" id="hero-image-trigger" class="btn btn-ghost btn-small">Cambiar foto</button>
+          <button type="button" id="hero-recenter" class="btn btn-ghost btn-small">Centrar</button>
+          <button type="button" id="hero-reset" class="btn btn-ghost btn-small">Usar la foto original</button>
+        </div>
+        <input type="file" id="hero-image-input" accept="image/*" hidden>
+        <p class="field-hint">Recomendado: foto <strong>horizontal de 1920 × 1080 px</strong> o más grande. Deja lo importante cerca del centro: en celular se ve la parte central y en computadora se ve más ancha.</p>
+        <p id="hero-warning" class="field-hint cat-image-warning" hidden></p>
+        <div class="form-actions hero-save">
+          <button type="button" id="hero-save" class="btn btn-solid btn-block">Guardar portada</button>
+        </div>
+        <p id="hero-status" class="status-msg"></p>
+      </div>
+
       <div class="admin-grid">
         <div class="panel">
           <h2 id="category-form-title">Nueva categoría</h2>

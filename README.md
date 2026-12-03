@@ -14,7 +14,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 - Enlaces por producto: `tienda.html?p=<id>` abre el producto directo; el botón "Compartir enlace" del producto lo copia o abre el menú de compartir.
 - Detalles: franja animada bajo la portada, divisores entre secciones, selección de talla (va al carrito y al mensaje de WhatsApp), "Ahorras $X" en ofertas, insignia "Nuevo" (14 días) y aviso de "Últimas piezas".
 - "¿Cómo comprar?": en cada producto, en el carrito y en el pie de página se abre una guía con los 3 pasos, entregas y envíos, y las políticas (sin devoluciones, cambios según el producto, apartados no reembolsables, sin tienda física). La misma guía aparece antes de ir a WhatsApp a pedir. El texto se edita en `js/shared.js` (función `ensureBuyGuide`).
-- Portada: foto de Tapachula con velo oscuro y la etiqueta "Somos de Tapachula, Chiapas". Para cambiarla, reemplaza `assets/hero-tapachula.jpg` por otra imagen horizontal con el mismo nombre (ideal 1920 × 1080 px o más).
+- Portada: foto de fondo con la etiqueta "Somos de Tapachula, Chiapas". Se cambia desde Admin → Categorías → "Portada de la tienda": subes la foto, la acomodas arrastrando, con zoom y qué tan oscura se ve, y ves cómo queda en computadora y celular antes de guardar. Necesita correr una vez `supabase/add_site_settings.sql`. Si no hay nada guardado, se usa `assets/hero-tapachula.jpg`.
 - `js/categoria.js` — lógica de la página de categoría
 - `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
@@ -55,6 +55,8 @@ Corre `supabase/fix_permissions.sql` (una sola vez) si el sitio sigue mostrando 
 Corre también `supabase/add_multiple_images.sql` en el SQL Editor (una sola vez). Agrega la columna para varias imágenes por producto y el precio de oferta, sin tocar lo que ya tenías.
 
 Corre también `supabase/add_category_images.sql` (se puede correr de nuevo sin problema) para poder subir una imagen de portada a cada categoría desde el admin. Tamaño recomendado: 1500 × 600 px (horizontal, 5:2). En el admin la imagen se acomoda arrastrándola y con zoom, y se puede reajustar después sin volver a subirla (se guarda la original). La imagen aparece en los botones de "Compra por categoría" y como banner en la página de cada categoría.
+
+Corre también `supabase/add_site_settings.sql` (una sola vez) para poder cambiar la foto de portada desde el admin.
 
 ## 2. Crear tu usuario admin
 
