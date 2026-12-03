@@ -1157,9 +1157,38 @@ let heroDisplayUrl = HERO_DEFAULTS.image_url;
 let heroPendingBlob = null;
 let heroDevice = 'desktop';
 let heroChanged = false;
-let heroLoadToken = 0;
 let heroScale = 1;
 let heroNoImage = false;
+let heroWarningText = '';
+const heroSlots = { desktop: null, mobile: null };
+const heroLoadTokens = { desktop: 0, mobile: 0 };
+const HERO_DEVICE_NAMES = { desktop: 'Computadora', mobile: 'Celular' };
+
+function emptyHeroSlot(noImage) {
+  return { config: { ...HERO_DEFAULTS }, img: null, displayUrl: HERO_DEFAULTS.image_url, pendingBlob: null, noImage: Boolean(noImage), warning: '' };
+}
+
+function stashHeroSlot() {
+  heroSlots[heroDevice] = { config: heroConfig, img: heroImg, displayUrl: heroDisplayUrl, pendingBlob: heroPendingBlob, noImage: heroNoImage, warning: heroWarningText };
+}
+
+function restoreHeroSlot(device) {
+  const slot = heroSlots[device] || emptyHeroSlot(false);
+  heroConfig = slot.config;
+  heroImg = slot.img;
+  heroDisplayUrl = slot.displayUrl;
+  heroPendingBlob = slot.pendingBlob;
+  heroNoImage = slot.noImage;
+  setHeroWarning(slot.warning);
+}
+
+function normalizeHeroSettings(value) {
+  if (value && typeof value === 'object' && (value.desktop || value.mobile)) {
+    return { desktop: normalizeHeroConfig(value.desktop), mobile: normalizeHeroConfig(value.mobile || value.desktop) };
+  }
+  const one = normalizeHeroConfig(value);
+  return { desktop: one, mobile: { ...one } };
+}
 
 function normalizeHeroConfig(value) {
   if (value && typeof value === 'object' && value.none) return { ...HERO_DEFAULTS, none: true };
@@ -1174,53 +1203,60 @@ function normalizeHeroConfig(value) {
   };
 }
 
-function setHeroImage(url, config, pendingBlob) {
-  const token = ++heroLoadToken;
+function setHeroImage(url, config, pendingBlob, device = heroDevice) {
+  const token = ++heroLoadTokens[device];
   return loadImageElement(url, false).then((img) => {
-    if (token !== heroLoadToken) return false;
-    heroImg = img;
-    heroDisplayUrl = url;
-    heroPendingBlob = pendingBlob || null;
-    heroConfig = config;
-    heroNoImage = false;
-    renderHeroPreview();
+    if (token !== heroLoadTokens[device]) return false;
+    if (device === heroDevice) {
+      heroImg = img;
+      heroDisplayUrl = url;
+      heroPendingBlob = pendingBlob || null;
+      heroConfig = config;
+      heroNoImage = false;
+      renderHeroPreview();
+    } else {
+      const prev = heroSlots[device] || emptyHeroSlot(false);
+      heroSlots[device] = { ...prev, config, img, displayUrl: url, pendingBlob: pendingBlob || null, noImage: false };
+    }
     return true;
   });
 }
 
 async function loadHeroSettings() {
-  let config = { ...HERO_DEFAULTS };
+  let settings = normalizeHeroSettings(null);
 
   if (DEMO_MODE) {
-    try { config = normalizeHeroConfig(JSON.parse(localStorage.getItem('caps_tap_hero_demo'))); } catch (e) { config = { ...HERO_DEFAULTS }; }
+    try { settings = normalizeHeroSettings(JSON.parse(localStorage.getItem('caps_tap_hero_demo'))); } catch (e) { settings = normalizeHeroSettings(null); }
   } else {
     const { data, error } = await withTimeout(supabaseClient.from('site_settings').select('value').eq('key', 'hero').limit(1));
     if (!error) {
       const row = Array.isArray(data) ? data[0] : data;
-      config = normalizeHeroConfig(row && row.value);
+      settings = normalizeHeroSettings(row && row.value);
     }
   }
 
   heroChanged = false;
-  setHeroWarning('');
+  ['desktop', 'mobile'].forEach((device) => {
+    heroLoadTokens[device]++;
+    heroSlots[device] = emptyHeroSlot(settings[device].none);
+  });
+  restoreHeroSlot(heroDevice);
+  renderHeroPreview();
 
-  if (config.none) {
-    heroLoadToken++;
-    heroImg = null;
-    heroPendingBlob = null;
-    heroConfig = { ...HERO_DEFAULTS };
-    heroNoImage = true;
-    renderHeroPreview();
-    return;
-  }
-
-  setHeroImage(config.image_url, config, null).catch(() => {
-    setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null).catch(() => {});
-    setHeroWarning('No pudimos abrir la foto guardada. Elige otra y vuelve a guardar.');
+  ['desktop', 'mobile'].forEach((device) => {
+    const config = settings[device];
+    if (config.none) return;
+    setHeroImage(config.image_url, config, null, device).catch(() => {
+      setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null, device).catch(() => {});
+      const text = 'No pudimos abrir la foto guardada. Elige otra y vuelve a guardar.';
+      if (device === heroDevice) setHeroWarning(text);
+      else if (heroSlots[device]) heroSlots[device].warning = text;
+    });
   });
 }
 
 function setHeroWarning(text) {
+  heroWarningText = text || '';
   const el = document.getElementById('hero-warning');
   el.textContent = text;
   el.hidden = !text;
@@ -1303,6 +1339,12 @@ function renderHeroPreview() {
   document.getElementById('hero-shade').value = String(heroConfig.shade);
   document.getElementById('hero-zoom-out').disabled = heroConfig.zoom <= 1.001;
   document.getElementById('hero-zoom-in').disabled = heroConfig.zoom >= HERO_ZOOM_MAX - 0.001;
+  const other = heroDevice === 'desktop' ? 'mobile' : 'desktop';
+  document.getElementById('hero-copy').textContent = `Copiar la de ${HERO_DEVICE_NAMES[other]}`;
+  document.getElementById('hero-device-note').innerHTML = `Estás editando la portada para <strong>${HERO_DEVICE_NAMES[heroDevice]}</strong>. La de ${HERO_DEVICE_NAMES[other]} es independiente.`;
+  document.getElementById('hero-size-hint').innerHTML = heroDevice === 'desktop'
+    ? 'Recomendado para computadora: foto <strong>horizontal de 1920 × 1080 px</strong> o más grande. Deja lo importante cerca del centro. Si prefieres una portada limpia, usa "Sin imagen".'
+    : 'Recomendado para celular: foto <strong>vertical de 1080 × 1920 px</strong> o más grande. Deja lo importante cerca del centro. Si prefieres una portada limpia, usa "Sin imagen".';
   const usingOriginal = heroConfig.image_url === HERO_DEFAULTS.image_url && !heroPendingBlob;
   document.getElementById('hero-reset').hidden = heroNoImage ? (Boolean(heroImg) && usingOriginal) : usingOriginal;
 }
@@ -1334,7 +1376,10 @@ function setupHeroEditor() {
 
   document.querySelectorAll('.hero-device').forEach((btn) => {
     btn.addEventListener('click', () => {
+      if (btn.dataset.device === heroDevice) return;
+      stashHeroSlot();
       heroDevice = btn.dataset.device;
+      restoreHeroSlot(heroDevice);
       document.querySelectorAll('.hero-device').forEach((b) => {
         const active = b === btn;
         b.classList.toggle('active', active);
@@ -1447,6 +1492,21 @@ function setupHeroEditor() {
     renderHeroPreview();
   });
 
+  document.getElementById('hero-copy').addEventListener('click', () => {
+    const other = heroDevice === 'desktop' ? 'mobile' : 'desktop';
+    const slot = heroSlots[other];
+    if (!slot) return;
+    heroLoadTokens[heroDevice]++;
+    heroConfig = { ...slot.config };
+    heroImg = slot.img;
+    heroDisplayUrl = slot.displayUrl;
+    heroPendingBlob = slot.pendingBlob;
+    heroNoImage = slot.noImage;
+    heroChanged = true;
+    setHeroWarning('');
+    renderHeroPreview();
+  });
+
   document.getElementById('hero-reset').addEventListener('click', () => {
     setHeroWarning('');
     setHeroImage(HERO_DEFAULTS.image_url, { ...HERO_DEFAULTS }, null)
@@ -1471,10 +1531,14 @@ function setupHeroEditor() {
 
       const w = img.naturalWidth;
       const h = img.naturalHeight;
-      if (h > w) {
+      if (heroDevice === 'desktop' && h > w) {
         setHeroWarning(`Tu foto es vertical (${w} × ${h} px). En computadora se recorta mucho; si tienes una horizontal, se verá mejor.`);
-      } else if (w < 1280) {
+      } else if (heroDevice === 'desktop' && w < 1280) {
         setHeroWarning(`Tu foto mide ${w} × ${h} px. En computadora puede verse un poco borrosa; lo ideal es 1920 × 1080 px o más.`);
+      } else if (heroDevice === 'mobile' && w > h * 1.2) {
+        setHeroWarning(`Tu foto es horizontal (${w} × ${h} px). En celular solo se ve la parte central; una vertical se verá mejor.`);
+      } else if (heroDevice === 'mobile' && h < 1100) {
+        setHeroWarning(`Tu foto mide ${w} × ${h} px. En celular puede verse un poco borrosa; lo ideal es 1080 × 1920 px o más.`);
       } else {
         setHeroWarning('');
       }
@@ -1493,30 +1557,44 @@ async function saveHeroSettings() {
 
   btn.disabled = true;
   try {
-    let imageUrl = heroConfig.image_url;
+    stashHeroSlot();
+    const uploaded = new Map();
+    const value = {};
 
-    if (heroPendingBlob && !heroNoImage) {
-      if (DEMO_MODE) {
-        imageUrl = heroDisplayUrl;
-      } else {
-        showStatus(statusEl, 'Subiendo foto...', false);
-        const path = `hero/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-        const { error: upErr } = await supabaseClient.storage.from('products').upload(path, heroPendingBlob, { contentType: 'image/jpeg' });
-        if (upErr) {
-          showStatus(statusEl, 'No se pudo subir la foto: ' + friendlyDbError(upErr), true);
-          return;
-        }
-        imageUrl = supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl;
+    for (const device of ['desktop', 'mobile']) {
+      const slot = heroSlots[device] || emptyHeroSlot(false);
+      if (slot.noImage) {
+        value[device] = { none: true };
+        continue;
       }
-    }
 
-    const value = heroNoImage ? { none: true } : {
-      image_url: imageUrl,
-      x: round(heroConfig.x),
-      y: round(heroConfig.y),
-      zoom: round(heroConfig.zoom),
-      shade: round(heroConfig.shade),
-    };
+      let imageUrl = slot.config.image_url;
+      if (slot.pendingBlob) {
+        if (uploaded.has(slot.pendingBlob)) {
+          imageUrl = uploaded.get(slot.pendingBlob);
+        } else if (DEMO_MODE) {
+          imageUrl = slot.displayUrl;
+        } else {
+          showStatus(statusEl, 'Subiendo foto...', false);
+          const path = `hero/${device}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, slot.pendingBlob, { contentType: 'image/jpeg' });
+          if (upErr) {
+            showStatus(statusEl, 'No se pudo subir la foto: ' + friendlyDbError(upErr), true);
+            return;
+          }
+          imageUrl = supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl;
+        }
+        uploaded.set(slot.pendingBlob, imageUrl);
+      }
+
+      value[device] = {
+        image_url: imageUrl,
+        x: round(slot.config.x),
+        y: round(slot.config.y),
+        zoom: round(slot.config.zoom),
+        shade: round(slot.config.shade),
+      };
+    }
 
     if (DEMO_MODE) {
       try { localStorage.setItem('caps_tap_hero_demo', JSON.stringify(value)); } catch (e) {}
@@ -1533,14 +1611,17 @@ async function saveHeroSettings() {
       }
     }
 
-    if (!heroNoImage) {
-      heroConfig = { ...heroConfig, image_url: imageUrl };
-      heroPendingBlob = null;
-    }
+    ['desktop', 'mobile'].forEach((device) => {
+      const slot = heroSlots[device];
+      if (slot && !slot.noImage && value[device].image_url) {
+        slot.config = { ...slot.config, image_url: value[device].image_url };
+        slot.pendingBlob = null;
+      }
+    });
+    restoreHeroSlot(heroDevice);
     heroChanged = false;
     renderHeroPreview();
-    const savedText = heroNoImage ? 'Portada guardada sin imagen.' : 'Portada guardada. Ya se ve así en tu tienda.';
-    showStatus(statusEl, DEMO_MODE ? 'Portada guardada (modo demo, no se guarda en Supabase).' : savedText, false);
+    showStatus(statusEl, DEMO_MODE ? 'Portada guardada (modo demo, no se guarda en Supabase).' : 'Portada guardada para computadora y celular.', false);
   } finally {
     btn.disabled = false;
   }

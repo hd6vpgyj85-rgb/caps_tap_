@@ -90,30 +90,53 @@ function applyHero(cfg) {
   probe.src = cfg.image_url;
 }
 
+const HERO_MOBILE_QUERY = window.matchMedia('(max-width: 767px)');
+let heroSettings = null;
+
+function normalizeHeroSettings(value) {
+  if (value && typeof value === 'object' && (value.desktop || value.mobile)) {
+    return { desktop: normalizeHero(value.desktop), mobile: normalizeHero(value.mobile || value.desktop) };
+  }
+  const one = normalizeHero(value);
+  return { desktop: one, mobile: { ...one } };
+}
+
+function applyHeroForDevice() {
+  if (!heroSettings) return;
+  applyHero(HERO_MOBILE_QUERY.matches ? heroSettings.mobile : heroSettings.desktop);
+}
+
 async function setupHeroBackground() {
   if (!document.getElementById('hero-bg')) return;
   window.addEventListener('resize', layoutHero);
+  if (HERO_MOBILE_QUERY.addEventListener) HERO_MOBILE_QUERY.addEventListener('change', applyHeroForDevice);
+  else if (HERO_MOBILE_QUERY.addListener) HERO_MOBILE_QUERY.addListener(applyHeroForDevice);
 
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(HERO_CACHE_KEY)); } catch (e) { cached = null; }
-  const cachedCfg = cached ? normalizeHero(cached) : null;
-  if (cachedCfg) applyHero(cachedCfg);
+  const cachedSettings = cached ? normalizeHeroSettings(cached) : null;
+  if (cachedSettings) {
+    heroSettings = cachedSettings;
+    applyHeroForDevice();
+  }
 
   const { data, error } = await withTimeout(
     supabaseClient.from('site_settings').select('value').eq('key', 'hero').limit(1),
     4000
   );
 
-  let cfg;
+  let settings;
   if (error) {
-    cfg = cachedCfg || { ...HERO_DEFAULT };
+    settings = cachedSettings || normalizeHeroSettings(null);
   } else {
     const row = Array.isArray(data) ? data[0] : data;
-    cfg = normalizeHero(row && row.value);
-    try { localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(cfg)); } catch (e) {}
+    settings = normalizeHeroSettings(row && row.value);
+    try { localStorage.setItem(HERO_CACHE_KEY, JSON.stringify(settings)); } catch (e) {}
   }
 
-  if (!cachedCfg || JSON.stringify(cachedCfg) !== JSON.stringify(cfg)) applyHero(cfg);
+  const changed = !cachedSettings || JSON.stringify(cachedSettings) !== JSON.stringify(settings);
+  heroSettings = settings;
+  if (changed) applyHeroForDevice();
 }
 
 async function loadCategories() {

@@ -919,6 +919,8 @@
 
   .hero-preview-frame.dragging .hero-drag-hint{opacity:0;}
 
+  .hero-preview-frame.mobile .hero-drag-hint{top:58px; bottom:auto; right:50%; transform:translateX(50%); white-space:nowrap;}
+
   .hp-stage{
     position:absolute;
     left:0;
@@ -1026,6 +1028,10 @@
   .hp-hero.mobile .hp-location{left:22px; bottom:26px; font-size:11.8px;}
 
   .hero-controls[hidden], .hero-actions [hidden]{display:none;}
+
+  .hero-device-note{color:var(--text-muted); font-size:0.82rem; margin:0 0 10px;}
+
+  .hero-device-note strong{color:var(--gold-light); font-weight:600;}
 
   .hero-preview-frame.no-image{cursor:default;}
 
@@ -1377,7 +1383,7 @@
         <div class="hero-panel-head">
           <div>
             <h2>Portada de la tienda</h2>
-            <p class="field-hint">Es la foto grande que se ve al entrar a tu tienda. Arrástrala para acomodarla, usa el zoom y revisa cómo se ve en computadora y en celular antes de guardar.</p>
+            <p class="field-hint">Es la foto grande que se ve al entrar a tu tienda. Puedes poner una foto distinta para computadora y para celular, o dejar alguna sin imagen. Arrástrala para acomodarla y usa el zoom antes de guardar.</p>
           </div>
           <div class="hero-device-tabs" role="tablist" aria-label="Vista previa">
             <button type="button" class="hero-device active" data-device="desktop" role="tab" aria-selected="true">
@@ -1391,6 +1397,7 @@
           </div>
         </div>
 
+        <p class="hero-device-note" id="hero-device-note"></p>
         <div class="hero-preview-wrap">
           <div class="hero-preview-frame" id="hero-preview-frame" tabindex="0" aria-label="Vista previa de la portada. Arrastra para acomodar la foto.">
             <div class="hp-stage" id="hp-stage">
@@ -1437,10 +1444,11 @@
           <button type="button" id="hero-image-trigger" class="btn btn-ghost btn-small">Cambiar foto</button>
           <button type="button" id="hero-recenter" class="btn btn-ghost btn-small">Centrar</button>
           <button type="button" id="hero-none" class="btn btn-ghost btn-small">Sin imagen</button>
+          <button type="button" id="hero-copy" class="btn btn-ghost btn-small">Copiar la de Celular</button>
           <button type="button" id="hero-reset" class="btn btn-ghost btn-small">Usar la foto original</button>
         </div>
         <input type="file" id="hero-image-input" accept="image/*" hidden>
-        <p class="field-hint">Recomendado: foto <strong>horizontal de 1920 × 1080 px</strong> o más grande. Deja lo importante cerca del centro: en celular se ve la parte central y en computadora se ve más ancha. Si prefieres una portada limpia, usa "Sin imagen".</p>
+        <p class="field-hint" id="hero-size-hint"></p>
         <p id="hero-warning" class="field-hint cat-image-warning" hidden></p>
         <div class="form-actions hero-save">
           <button type="button" id="hero-save" class="btn btn-solid btn-block">Guardar portada</button>
