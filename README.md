@@ -13,6 +13,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 - `js/main.js` — lógica propia de la página principal (carrusel de destacados y botones de categoría desplegables)
 - Enlaces por producto: `tienda.html?p=<id>` abre el producto directo; el botón "Compartir enlace" del producto lo copia o abre el menú de compartir.
 - Detalles: franja animada bajo la portada, divisores entre secciones, selección de talla (va al carrito y al mensaje de WhatsApp), "Ahorras $X" en ofertas, insignia "Nuevo" (14 días) y aviso de "Últimas piezas".
+- "¿Cómo comprar?": en cada producto, en el carrito y en el pie de página se abre una guía con los 3 pasos, entregas y envíos, y las políticas (sin devoluciones, cambios según el producto, apartados no reembolsables, sin tienda física). La misma guía aparece antes de ir a WhatsApp a pedir. El texto se edita en `js/shared.js` (función `ensureBuyGuide`).
 - `js/categoria.js` — lógica de la página de categoría
 - `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)

@@ -177,6 +177,151 @@ function setupWhatsappLove() {
 
 document.addEventListener('DOMContentLoaded', setupWhatsappLove);
 
+/* ---------- CÓMO COMPRAR ---------- */
+
+let buyGuideReturnFocus = null;
+let buyGuidePrevOverflow = '';
+let buyGuideCloseTimer = null;
+
+function ensureBuyGuide() {
+  let guide = document.getElementById('buy-guide');
+  if (guide) return guide;
+
+  const waIcon = '<svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>';
+  const icon = (path) => `<span class="guide-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${path}</svg></span>`;
+
+  guide = document.createElement('div');
+  guide.id = 'buy-guide';
+  guide.className = 'guide';
+  guide.hidden = true;
+  guide.setAttribute('role', 'dialog');
+  guide.setAttribute('aria-modal', 'true');
+  guide.setAttribute('aria-labelledby', 'guide-title');
+  guide.innerHTML = `
+    <div class="guide-backdrop"></div>
+    <div class="guide-card">
+      <button type="button" class="guide-close" aria-label="Cerrar">&times;</button>
+      <div class="guide-scroll">
+        <span class="guide-eyebrow" id="guide-eyebrow">Así de fácil</span>
+        <h3 id="guide-title">¿Cómo comprar?</h3>
+        <ol class="guide-steps">
+          <li><span class="guide-num">1</span><div><strong>Elige lo que te guste</strong><p>Escoge tu producto y tu talla. Si quieres varios, júntalos en el carrito.</p></div></li>
+          <li><span class="guide-num">2</span><div><strong>Mándanos un mensaje</strong><p>Toca el botón de WhatsApp y nos llega tu mensaje con los modelos que te gustaron.</p></div></li>
+          <li><span class="guide-num">3</span><div><strong>Acordamos la entrega</strong><p>Dentro de WhatsApp nos ponemos de acuerdo para la entrega o el envío de tu producto.</p></div></li>
+        </ol>
+        <div class="guide-section">
+          <h4>Entregas y envíos</h4>
+          <ul class="guide-list">
+            <li>${icon('<path d="M12 21s-7-6.1-7-11.5a7 7 0 0114 0C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>')}<div><span class="guide-row"><strong>Entrega personal en Tapachula</strong><span class="guide-tag">Sin costo extra</span></span><p>Parque Miguel Hidalgo y Plaza Galerías.</p></div></li>
+            <li>${icon('<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>')}<div><strong>Envío a domicilio</strong><p>Costo extra según el domicilio.</p></div></li>
+            <li>${icon('<path d="M3 7h11v9H3z"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>')}<div><strong>Envíos a todo México</strong><p>Costo extra según el lugar.</p></div></li>
+            <li>${icon('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 010 18a14 14 0 010-18z"/>')}<div><strong>Envíos a Estados Unidos</strong><p>Costo extra según el estado.</p></div></li>
+          </ul>
+        </div>
+        <div class="guide-section">
+          <h4>Antes de pedir</h4>
+          <ul class="guide-rules">
+            <li>No hay devoluciones.</li>
+            <li>Los cambios dependen del producto.</li>
+            <li>Si dejas un apartado, ese dinero ya no se regresa.</li>
+            <li>No tenemos tienda física: vendemos únicamente por esta página, con entregas y envíos.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="guide-footer">
+        <p class="guide-agree">Al continuar aceptas estas condiciones.</p>
+        <a id="guide-continue" class="btn-whatsapp-big btn-block" href="#" target="_blank" rel="noopener">${waIcon}Continuar a WhatsApp</a>
+        <button type="button" class="guide-ok" id="guide-ok">Volver</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(guide);
+
+  guide.querySelector('.guide-backdrop').addEventListener('click', closeBuyGuide);
+  guide.querySelector('.guide-close').addEventListener('click', closeBuyGuide);
+  guide.querySelector('#guide-ok').addEventListener('click', closeBuyGuide);
+  guide.querySelector('#guide-continue').addEventListener('click', () => {
+    setTimeout(closeBuyGuide, 520);
+  });
+
+  return guide;
+}
+
+function openBuyGuide(whatsappHref) {
+  const guide = ensureBuyGuide();
+  const buying = Boolean(whatsappHref);
+
+  clearTimeout(buyGuideCloseTimer);
+  guide.classList.remove('closing');
+  guide.classList.toggle('info', !buying);
+  guide.querySelector('#guide-eyebrow').textContent = buying ? 'Antes de continuar' : 'Así de fácil';
+  guide.querySelector('#guide-ok').textContent = buying ? 'Volver' : 'Entendido';
+  guide.querySelector('#guide-continue').href = buying ? whatsappHref : '#';
+  guide.querySelector('.guide-scroll').scrollTop = 0;
+
+  if (guide.hidden) {
+    buyGuideReturnFocus = document.activeElement;
+    buyGuidePrevOverflow = document.body.style.overflow;
+  }
+  guide.hidden = false;
+  document.body.style.overflow = 'hidden';
+
+  requestAnimationFrame(() => {
+    const target = buying ? guide.querySelector('#guide-continue') : guide.querySelector('.guide-close');
+    target.focus({ preventScroll: true });
+  });
+}
+
+function isBuyGuideOpen() {
+  const guide = document.getElementById('buy-guide');
+  return !!guide && !guide.hidden && !guide.classList.contains('closing');
+}
+
+function closeBuyGuide() {
+  const guide = document.getElementById('buy-guide');
+  if (!guide || guide.hidden || guide.classList.contains('closing')) return;
+
+  const finish = () => {
+    guide.hidden = true;
+    guide.classList.remove('closing');
+    document.body.style.overflow = buyGuidePrevOverflow;
+    if (buyGuideReturnFocus && buyGuideReturnFocus.focus) buyGuideReturnFocus.focus({ preventScroll: true });
+    buyGuideReturnFocus = null;
+  };
+
+  if (prefersReducedMotion()) {
+    finish();
+    return;
+  }
+  guide.classList.add('closing');
+  buyGuideCloseTimer = setTimeout(finish, 240);
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest) return;
+
+  const info = e.target.closest('[data-buy-guide]');
+  if (info) {
+    e.preventDefault();
+    openBuyGuide(null);
+    return;
+  }
+
+  const buy = e.target.closest('#modal-whatsapp-btn, #cart-whatsapp-btn');
+  if (!buy || !buy.href || buy.getAttribute('href') === '#') return;
+
+  e.preventDefault();
+  e.stopPropagation();
+  openBuyGuide(buy.href);
+}, true);
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && isBuyGuideOpen()) {
+    e.stopImmediatePropagation();
+    closeBuyGuide();
+  }
+}, true);
+
 let toastTimer = null;
 
 function showToast(message) {
