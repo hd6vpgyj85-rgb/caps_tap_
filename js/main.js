@@ -2,6 +2,7 @@ let usingSampleCategories = false;
 let currentCategories = [];
 
 const FEATURED_LIMIT = 10;
+const HOME_FEATURED_LIMIT = 8;
 const EXAMPLE_SLOTS = 4;
 
 document.addEventListener('DOMContentLoaded', init);
@@ -371,7 +372,7 @@ function orderFeatured(products) {
   });
 
   const rest = byNewest.filter((p) => p !== best && !isSoldOut(p)).concat(byNewest.filter((p) => p !== best && isSoldOut(p)));
-  return { best, list: (best ? [best] : []).concat(rest).slice(0, FEATURED_LIMIT) };
+  return { best, list: (best ? [best] : []).concat(rest).slice(0, HOME_FEATURED_LIMIT) };
 }
 
 function renderFeatured(products) {
