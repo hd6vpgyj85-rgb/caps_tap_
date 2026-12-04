@@ -1204,3 +1204,40 @@ function setupKeyboardClose() {
     closeMobileMenu();
   });
 }
+
+const COOKIE_NOTICE_KEY = 'caps_tap_aviso_cookies';
+
+function setupCookieNotice() {
+  if (!document.querySelector('.site-footer .footer-legal')) return;
+  try {
+    if (localStorage.getItem(COOKIE_NOTICE_KEY)) return;
+  } catch (e) {
+    return;
+  }
+
+  setTimeout(() => {
+    const notice = document.createElement('div');
+    notice.className = 'cookie-notice';
+    notice.setAttribute('role', 'region');
+    notice.setAttribute('aria-label', 'Aviso de cookies');
+    notice.innerHTML = `
+      <p><strong>Tu privacidad importa.</strong> Solo guardamos en tu navegador lo necesario para que funcione tu carrito. Sin cookies de publicidad ni rastreo.</p>
+      <div class="cookie-actions">
+        <a href="privacidad.html#cookies">Más información</a>
+        <button type="button" class="cookie-ok">Entendido</button>
+      </div>
+    `;
+    notice.querySelector('.cookie-ok').addEventListener('click', () => {
+      try { localStorage.setItem(COOKIE_NOTICE_KEY, '1'); } catch (e) {}
+      if (prefersReducedMotion()) {
+        notice.remove();
+        return;
+      }
+      notice.classList.add('closing');
+      setTimeout(() => notice.remove(), 300);
+    });
+    document.body.appendChild(notice);
+  }, 1200);
+}
+
+document.addEventListener('DOMContentLoaded', setupCookieNotice);

@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Privacidad y cookies — CAPS TAP</title>
+<meta name="description" content="Aviso de privacidad y política de cookies de Caps Tap, Tapachula, Chiapas.">
+<meta name="theme-color" content="#141414">
+<link rel="icon" href="assets/logo.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #141414;
+    --bg-soft: #1a1a1a;
+    --card: #1e1e1e;
+    --border: #2d2d2d;
+    --gold: #c9a876;
+    --gold-light: #e8d3a3;
+    --text: #f3f1ec;
+    --text-soft: #c9c6bf;
+    --text-muted: #9a9a9f;
+    --radius: 16px;
+  }
+
+  *{box-sizing:border-box; margin:0; padding:0;}
+
+  html{scroll-behavior:smooth; scroll-padding-top:130px; scrollbar-width:none; -ms-overflow-style:none;}
+
+  html::-webkit-scrollbar{display:none;}
+
+  body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter', sans-serif;
+    line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  h1, h2, h3{font-family:'Playfair Display', serif; font-weight:700; letter-spacing:0.01em; line-height:1.2;}
+
+  a{color:inherit; text-decoration:none;}
+
+  .site-header{
+    position:sticky;
+    top:0;
+    z-index:20;
+    background:rgba(20,20,20,0.94);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--border);
+  }
+
+  .nav-wrap{
+    max-width:1100px;
+    margin:0 auto;
+    padding:12px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+  }
+
+  .brand{display:flex; align-items:center; gap:10px;}
+
+  .brand img{width:38px; height:38px; border-radius:10px; object-fit:cover; background:#fff; padding:2px;}
+
+  .brand span{font-family:'Playfair Display', serif; font-size:1.2rem; font-weight:700; letter-spacing:0.08em; color:var(--gold-light);}
+
+  .back-link{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 14px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    font-size:0.84rem;
+    font-weight:600;
+    color:var(--text);
+    transition:border-color .2s ease, color .2s ease;
+  }
+
+  .back-link svg{width:16px; height:16px;}
+
+  .back-link:hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .legal-hero{
+    max-width:760px;
+    margin:0 auto;
+    padding:48px 20px 10px;
+    text-align:center;
+  }
+
+  .eyebrow{
+    color:var(--gold);
+    font-size:0.74rem;
+    font-weight:600;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+
+  .legal-hero h1{font-size:2.2rem; margin-bottom:12px;}
+
+  .legal-hero p{color:var(--text-muted); font-size:0.9rem;}
+
+  .legal-tabs{
+    position:sticky;
+    top:63px;
+    z-index:10;
+    display:flex;
+    justify-content:center;
+    gap:8px;
+    padding:14px 20px;
+    background:linear-gradient(180deg, var(--bg) 70%, rgba(20,20,20,0));
+  }
+
+  .legal-tabs a{
+    padding:9px 18px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:var(--bg-soft);
+    font-size:0.86rem;
+    font-weight:600;
+    color:var(--text-soft);
+    transition:border-color .2s ease, color .2s ease, background .2s ease;
+  }
+
+  .legal-tabs a.active{border-color:var(--gold); color:#15130d; background:var(--gold);}
+
+  .legal{
+    max-width:760px;
+    margin:0 auto;
+    padding:10px 20px 40px;
+  }
+
+  .summary{
+    display:grid;
+    grid-template-columns:1fr;
+    gap:10px;
+    margin:10px 0 44px;
+  }
+
+  .summary-item{
+    display:flex;
+    align-items:flex-start;
+    gap:12px;
+    padding:16px;
+    border:1px solid var(--border);
+    border-radius:14px;
+    background:var(--card);
+  }
+
+  .summary-item svg{width:22px; height:22px; flex-shrink:0; color:var(--gold-light); margin-top:2px;}
+
+  .summary-item strong{display:block; font-size:0.92rem; margin-bottom:2px;}
+
+  .summary-item span{color:var(--text-muted); font-size:0.84rem; line-height:1.5;}
+
+  .legal-section{padding-top:8px; margin-bottom:56px;}
+
+  .legal-section > h2{
+    font-size:1.75rem;
+    color:var(--gold-light);
+    margin-bottom:8px;
+  }
+
+  .legal-section > .lead{color:var(--text-muted); font-size:0.92rem; margin-bottom:26px;}
+
+  .block{
+    padding:22px 0;
+    border-top:1px solid var(--border);
+  }
+
+  .block h3{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    font-size:1.12rem;
+    margin-bottom:10px;
+  }
+
+  .block h3 .num{
+    font-family:'Inter', sans-serif;
+    font-size:0.74rem;
+    font-weight:700;
+    color:var(--gold);
+    letter-spacing:0.08em;
+    flex-shrink:0;
+  }
+
+  .block p, .block li{color:var(--text-soft); font-size:0.94rem;}
+
+  .block p + p, .block p + ul, .block ul + p{margin-top:10px;}
+
+  .block ul{list-style:none; display:flex; flex-direction:column; gap:7px;}
+
+  .block li{position:relative; padding-left:18px;}
+
+  .block li::before{
+    content:'';
+    position:absolute;
+    left:2px;
+    top:0.68em;
+    width:6px;
+    height:6px;
+    border-radius:50%;
+    background:var(--gold);
+  }
+
+  .block strong{color:var(--text); font-weight:600;}
+
+  .block a{color:var(--gold-light); border-bottom:1px solid rgba(201,168,118,0.5);}
+
+  .note{
+    margin-top:14px;
+    padding:14px 16px;
+    border-left:2px solid var(--gold);
+    border-radius:0 10px 10px 0;
+    background:var(--bg-soft);
+    color:var(--text-soft);
+    font-size:0.88rem;
+  }
+
+  .storage-list{display:flex; flex-direction:column; gap:10px; margin-top:12px;}
+
+  .storage-item{
+    padding:14px 16px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    background:var(--card);
+  }
+
+  .storage-head{
+    display:flex;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px 12px;
+    margin-bottom:6px;
+  }
+
+  .storage-head code{
+    font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size:0.82rem;
+    color:var(--gold-light);
+  }
+
+  .tag{
+    font-size:0.7rem;
+    font-weight:600;
+    padding:3px 9px;
+    border-radius:999px;
+    background:rgba(201,168,118,0.14);
+    color:var(--gold-light);
+    white-space:nowrap;
+  }
+
+  .tag.muted{background:rgba(255,255,255,0.07); color:var(--text-muted);}
+
+  .storage-item p{color:var(--text-soft); font-size:0.88rem;}
+
+  .storage-item small{display:block; margin-top:4px; color:var(--text-muted); font-size:0.8rem;}
+
+  .contact-card{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    margin-top:14px;
+  }
+
+  .contact-card a{
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    padding:10px 16px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    background:var(--card);
+    color:var(--text);
+    font-size:0.86rem;
+    font-weight:600;
+    border-bottom:1px solid var(--border);
+    transition:border-color .2s ease, color .2s ease;
+  }
+
+  .contact-card a:hover{border-color:var(--gold); color:var(--gold-light);}
+
+  .contact-card svg{width:17px; height:17px; color:var(--gold-light);}
+
+  .site-footer{
+    padding:36px 20px 48px;
+    border-top:1px solid var(--border);
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.86rem;
+  }
+
+  .footer-nav{display:flex; justify-content:center; flex-wrap:wrap; gap:8px 22px; margin-bottom:12px; font-weight:500;}
+
+  .footer-nav a:hover{color:var(--gold-light);}
+
+  @media (min-width:700px){
+    .summary{grid-template-columns:repeat(2, 1fr);}
+    .legal-hero{padding-top:64px;}
+    .legal-hero h1{font-size:2.8rem;}
+    .legal-section > h2{font-size:2.1rem;}
+    .legal-tabs{top:63px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div class="nav-wrap">
+    <a class="brand" href="index.html">
+      <img src="assets/logo.jpg" alt="Caps Tap">
+      <span>CAPS TAP</span>
+    </a>
+    <a class="back-link" href="index.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      Volver a la tienda
+    </a>
+  </div>
+</header>
+
+<section class="legal-hero">
+  <p class="eyebrow">Tu información, cuidada</p>
+  <h1>Privacidad y cookies</h1>
+  <p>Última actualización: 4 de diciembre de 2026</p>
+</section>
+
+<nav class="legal-tabs" aria-label="Secciones">
+  <a href="#privacidad" data-tab="privacidad" class="active">Aviso de privacidad</a>
+  <a href="#cookies" data-tab="cookies">Cookies</a>
+</nav>
+
+<main class="legal">
+
+  <div class="summary">
+    <div class="summary-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3z"/><path d="M9 12l2 2 4-4"/></svg>
+      <div><strong>No vendemos tus datos</strong><span>Solo los usamos para atender y entregar tu pedido.</span></div>
+    </div>
+    <div class="summary-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+      <div><strong>Sin cuentas ni formularios</strong><span>En esta página no te pedimos datos; tu pedido se hace por WhatsApp.</span></div>
+    </div>
+    <div class="summary-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg>
+      <div><strong>Sin cookies de publicidad</strong><span>No usamos herramientas de rastreo ni anuncios personalizados.</span></div>
+    </div>
+    <div class="summary-item">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+      <div><strong>Tú decides</strong><span>Puedes pedirnos ver, corregir o borrar tus datos cuando quieras.</span></div>
+    </div>
+  </div>
+
+  <section id="privacidad" class="legal-section">
+    <h2>Aviso de privacidad</h2>
+    <p class="lead">Este aviso explica qué datos personales tratamos, para qué y cómo puedes ejercer tus derechos, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.</p>
+
+    <div class="block">
+      <h3><span class="num">01</span>Quién es responsable de tus datos</h3>
+      <p><strong>Caps Tap</strong> es un negocio de venta de gorras, playeras, hoodies y crocs con base en <strong>Tapachula, Chiapas, México</strong>. No tenemos tienda física: vendemos únicamente a través de esta página, con atención por WhatsApp e Instagram, entregas personales en Tapachula y envíos.</p>
+      <p>Para cualquier asunto relacionado con tus datos personales puedes escribirnos a:</p>
+      <div class="contact-card">
+        <a href="mailto:capstap02@gmail.com">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+          capstap02@gmail.com
+        </a>
+        <a href="https://wa.me/529621067350" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>
+          +52 962 106 7350
+        </a>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">02</span>Qué datos recabamos</h3>
+      <p>Esta página no tiene registro de usuarios ni formularios: puedes ver todo el catálogo sin darnos ningún dato. Solo recibimos tus datos cuando tú nos escribes para comprar, por WhatsApp o Instagram:</p>
+      <ul>
+        <li><strong>Identificación y contacto:</strong> nombre, número de teléfono o WhatsApp y usuario de Instagram.</li>
+        <li><strong>Entrega:</strong> domicilio (calle, número, colonia, código postal, ciudad, estado y país) y referencias, cuando pides envío; o el punto de entrega que elijas en Tapachula.</li>
+        <li><strong>Tu pedido:</strong> productos, tallas, cantidades y apartados.</li>
+        <li><strong>Pago:</strong> el comprobante que nos envías (ticket de depósito o transferencia), que puede incluir tu nombre, el banco y datos parciales de la operación.</li>
+      </ul>
+      <p class="note">Nunca te pediremos contraseñas, NIP, códigos de verificación ni el número completo de tu tarjeta. Tampoco tratamos datos personales sensibles.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">03</span>Para qué los usamos</h3>
+      <p><strong>Finalidades necesarias</strong> para la compra:</p>
+      <ul>
+        <li>Responder tus dudas y confirmar disponibilidad, tallas y precios.</li>
+        <li>Registrar tu pedido o apartado y verificar tu pago.</li>
+        <li>Coordinar la entrega personal o el envío y darle seguimiento.</li>
+        <li>Atender cambios conforme a nuestras condiciones de venta.</li>
+      </ul>
+      <p><strong>Finalidades adicionales</strong> (no son necesarias para comprar):</p>
+      <ul>
+        <li>Avisarte de nuevos productos, ofertas o reabastecimientos por WhatsApp, si nos lo pides.</li>
+        <li>Publicar referencias de clientes (capturas de conversación o fotos de entrega) en esta página y en nuestras redes.</li>
+      </ul>
+      <p>Si no quieres que usemos tus datos para las finalidades adicionales, solo dínoslo por WhatsApp o correo. Eso no afecta tu compra.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">04</span>Referencias de clientes</h3>
+      <p>En la sección "Referencias" mostramos capturas de clientes contentos, entregas y pagos para dar confianza a nuevos compradores. Antes de publicarlas procuramos que no se vean tu nombre completo, tu número de teléfono, tu domicilio ni datos bancarios.</p>
+      <p>Si apareces en alguna referencia y prefieres que la quitemos, escríbenos y la retiramos de la página.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">05</span>Con quién compartimos tus datos</h3>
+      <p>No vendemos, rentamos ni intercambiamos tus datos personales. Solo los compartimos cuando es necesario:</p>
+      <ul>
+        <li><strong>Paqueterías (Estafeta y DHL):</strong> nombre, teléfono y domicilio, únicamente para entregar tus envíos dentro de México y a Estados Unidos.</li>
+        <li><strong>Autoridades:</strong> cuando una ley o una orden de autoridad competente lo exija.</li>
+      </ul>
+      <p>Estas transferencias son necesarias para cumplir con tu compra o con la ley, por lo que no requieren tu consentimiento adicional.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">06</span>Servicios que usa esta página</h3>
+      <p>Para funcionar, el sitio se apoya en proveedores que pueden procesar datos técnicos de tu visita, como tu dirección IP o el tipo de navegador:</p>
+      <ul>
+        <li><strong>Cloudflare:</strong> aloja la página y la protege contra ataques.</li>
+        <li><strong>Supabase:</strong> guarda el catálogo y las imágenes de los productos. No guarda datos de clientes.</li>
+        <li><strong>Google Fonts y jsDelivr:</strong> entregan las tipografías y una librería del sitio.</li>
+        <li><strong>WhatsApp e Instagram (Meta):</strong> al tocar un botón para escribirnos o ver nuestro perfil sales de esta página, y la conversación también se rige por las políticas de privacidad de esas plataformas.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">07</span>Cuánto tiempo los conservamos</h3>
+      <p>Conservamos tus datos solo el tiempo necesario para completar tu pedido, atender cambios y cumplir obligaciones legales. Después los eliminamos o dejamos de usarlos. Puedes pedirnos en cualquier momento que borremos nuestra conversación y tus datos de entrega.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">08</span>Tus derechos (ARCO)</h3>
+      <p>Tienes derecho a <strong>Acceder</strong> a tus datos, <strong>Rectificarlos</strong> si son incorrectos, <strong>Cancelarlos</strong> cuando ya no sean necesarios y <strong>Oponerte</strong> a su uso para fines específicos. También puedes revocar tu consentimiento o pedir que limitemos su uso, por ejemplo, que dejemos de enviarte promociones.</p>
+      <p>Para hacerlo, escríbenos a <a href="mailto:capstap02@gmail.com">capstap02@gmail.com</a> o por WhatsApp indicando:</p>
+      <ul>
+        <li>Tu nombre y el medio por el que quieres recibir respuesta.</li>
+        <li>Qué derecho quieres ejercer y sobre qué datos.</li>
+        <li>Algo que nos permita confirmar que eres tú (por ejemplo, escribir desde el mismo número con el que hiciste tu pedido).</li>
+      </ul>
+      <p>Te responderemos en un plazo máximo de 20 días hábiles. Si consideras que tu derecho no fue atendido, puedes acudir a la autoridad en materia de protección de datos personales.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">09</span>Menores de edad</h3>
+      <p>Nuestras ventas están dirigidas a personas mayores de edad. Si eres menor, pide a tu madre, padre o tutor que haga el pedido por ti.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">10</span>Cambios a este aviso</h3>
+      <p>Podemos actualizar este aviso cuando cambie la forma en que trabajamos o la ley. Cualquier cambio se publicará en esta misma página con su nueva fecha de actualización.</p>
+      <p>Al escribirnos y compartir tus datos para hacer un pedido, aceptas que los tratemos conforme a este aviso.</p>
+    </div>
+  </section>
+
+  <section id="cookies" class="legal-section">
+    <h2>Política de cookies</h2>
+    <p class="lead">Qué guarda esta página en tu navegador y cómo puedes controlarlo.</p>
+
+    <div class="block">
+      <h3><span class="num">01</span>Qué son las cookies</h3>
+      <p>Las cookies y el almacenamiento local son pequeños archivos o datos que una página guarda en tu navegador para recordar información, como los productos de tu carrito.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">02</span>Qué usamos nosotros</h3>
+      <p>Caps Tap <strong>no usa cookies de publicidad, de análisis ni de rastreo</strong>. Solo guardamos en tu navegador lo necesario para que la tienda funcione. Esta información se queda en tu dispositivo: no la recibimos ni la vemos.</p>
+      <div class="storage-list">
+        <div class="storage-item">
+          <div class="storage-head"><code>caps_tap_cart</code><span class="tag">Necesaria</span></div>
+          <p>Guarda tu carrito: productos, tallas y cantidades, para que no se pierda al cambiar de página o volver después.</p>
+          <small>Dura hasta que vacíes el carrito o borres los datos del navegador.</small>
+        </div>
+        <div class="storage-item">
+          <div class="storage-head"><code>caps_tap_hero</code><span class="tag">Necesaria</span></div>
+          <p>Recuerda la foto de portada de la tienda para que la página cargue más rápido.</p>
+          <small>Se actualiza sola en cada visita.</small>
+        </div>
+        <div class="storage-item">
+          <div class="storage-head"><code>caps_tap_aviso_cookies</code><span class="tag">Necesaria</span></div>
+          <p>Recuerda que ya viste el aviso de cookies para no mostrártelo otra vez.</p>
+          <small>Dura hasta que borres los datos del navegador.</small>
+        </div>
+        <div class="storage-item">
+          <div class="storage-head"><code>Sesión del panel</code><span class="tag muted">Solo administrador</span></div>
+          <p>Mantiene iniciada la sesión del dueño de la tienda en el panel de administración. Los clientes no la usan.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">03</span>Servicios de terceros</h3>
+      <ul>
+        <li><strong>Cloudflare</strong> puede colocar cookies técnicas de seguridad para distinguir visitas reales de robots y proteger la página.</li>
+        <li><strong>Google Fonts</strong> recibe tu dirección IP al cargar las tipografías del sitio.</li>
+        <li><strong>WhatsApp e Instagram</strong> usan sus propias cookies cuando abres sus enlaces; eso ocurre ya fuera de esta página.</li>
+      </ul>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">04</span>Cómo controlarlas</h3>
+      <p>Puedes borrar o bloquear las cookies y el almacenamiento local desde la configuración de tu navegador (en "Privacidad" o "Datos de sitios"). Si lo haces, la tienda seguirá funcionando, pero tu carrito se vaciará y tendrás que agregar tus productos de nuevo.</p>
+    </div>
+
+    <div class="block">
+      <h3><span class="num">05</span>Dudas</h3>
+      <p>Si tienes cualquier pregunta sobre tu privacidad, escríbenos a <a href="mailto:capstap02@gmail.com">capstap02@gmail.com</a> o por <a href="https://wa.me/529621067350" target="_blank" rel="noopener">WhatsApp</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <nav class="footer-nav">
+    <a href="index.html">Inicio</a>
+    <a href="tienda.html">Tienda</a>
+    <a href="https://www.instagram.com/caps_tap_/" target="_blank" rel="noopener">Instagram</a>
+  </nav>
+  <p>&copy; <span id="footer-year">2026</span> Caps Tap. Tapachula, Chiapas, México.</p>
+</footer>
+
+<script>
+  document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+  const tabs = document.querySelectorAll('.legal-tabs a');
+  const sections = ['privacidad', 'cookies'].map((id) => document.getElementById(id));
+
+  function setActiveTab(id) {
+    tabs.forEach((tab) => tab.classList.toggle('active', tab.dataset.tab === id));
+  }
+
+  function updateActiveTab() {
+    const offset = 160;
+    let current = 'privacidad';
+    sections.forEach((section) => {
+      if (section.getBoundingClientRect().top - offset <= 0) current = section.id;
+    });
+    if (window.innerHeight + window.scrollY >= document.body.scrollHeight - 4) current = 'cookies';
+    setActiveTab(current);
+  }
+
+  window.addEventListener('scroll', updateActiveTab, { passive: true });
+  window.addEventListener('load', updateActiveTab);
+  updateActiveTab();
+</script>
+</body>
+</html>

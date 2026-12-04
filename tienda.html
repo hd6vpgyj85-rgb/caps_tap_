@@ -1919,6 +1919,76 @@
   @media (hover:hover){
     .footer-ig:hover{border-color:var(--gold); color:var(--gold-light);}
   }
+
+  .footer-legal{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:10px;
+    margin-top:8px;
+    font-size:0.8rem;
+  }
+
+  .footer-legal a{color:var(--text-muted); border-bottom:1px solid transparent; transition:color .2s ease, border-color .2s ease;}
+
+  .footer-legal a:hover{color:var(--gold-light); border-color:var(--gold);}
+
+  .cookie-notice{
+    position:fixed;
+    left:12px;
+    right:12px;
+    bottom:calc(12px + env(safe-area-inset-bottom));
+    z-index:90;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    padding:16px;
+    border:1px solid var(--border);
+    border-radius:16px;
+    background:rgba(24,24,24,0.97);
+    backdrop-filter:blur(10px);
+    box-shadow:0 18px 50px rgba(0,0,0,0.5);
+    animation:cookieIn .45s cubic-bezier(.2,.8,.2,1);
+  }
+
+  .cookie-notice.closing{animation:cookieOut .3s ease forwards;}
+
+  .cookie-notice p{color:#cfcbc3; font-size:0.84rem; line-height:1.5;}
+
+  .cookie-notice p strong{color:var(--text); font-weight:600;}
+
+  .cookie-actions{display:flex; align-items:center; justify-content:flex-end; gap:14px;}
+
+  .cookie-actions a{color:var(--gold-light); font-size:0.82rem; font-weight:600; border-bottom:1px solid rgba(201,168,118,0.5);}
+
+  .cookie-ok{
+    padding:9px 20px;
+    border:none;
+    border-radius:999px;
+    background:var(--gold);
+    color:#15130d;
+    font-family:inherit;
+    font-size:0.84rem;
+    font-weight:700;
+    cursor:pointer;
+    transition:background .2s ease, transform .15s ease;
+  }
+
+  .cookie-ok:hover{background:var(--gold-light);}
+
+  .cookie-ok:active{transform:scale(.97);}
+
+  @media (min-width:700px){
+    .cookie-notice{left:24px; right:auto; bottom:24px; max-width:400px;}
+  }
+
+  @keyframes cookieIn{from{opacity:0; transform:translateY(24px);} to{opacity:1; transform:none;}}
+
+  @keyframes cookieOut{from{opacity:1; transform:none;} to{opacity:0; transform:translateY(24px);}}
+
+  @media (prefers-reduced-motion: reduce){
+    .cookie-notice, .cookie-notice.closing{animation:none;}
+  }
 </style>
 </head>
 <body>
@@ -1991,6 +2061,7 @@
     <a id="footer-email" href="#" hidden>correo</a>
   </div>
   <p>&copy; <span id="footer-year"></span> Caps Tap. Todos los derechos reservados.</p>
+  <p class="footer-legal"><a href="privacidad.html">Aviso de privacidad</a><span aria-hidden="true">·</span><a href="privacidad.html#cookies">Cookies</a></p>
   <p class="footer-love">Hecho con cariño para ti.</p>
 </footer>
 
