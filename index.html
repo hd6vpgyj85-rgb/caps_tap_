@@ -1595,7 +1595,7 @@
 
   .badge-best{
     position:absolute;
-    bottom:8px;
+    top:8px;
     left:8px;
     display:inline-flex;
     align-items:center;
@@ -1613,6 +1613,8 @@
   }
 
   .product-card.is-best-deal{border-color:rgba(201,168,118,0.55);}
+
+  .product-card.is-best-deal .badge-off{top:auto; bottom:8px;}
 
   @keyframes bestGlow{
     0%, 100%{box-shadow:0 4px 14px rgba(201,168,118,0.25);}
