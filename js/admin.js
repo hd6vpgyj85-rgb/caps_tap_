@@ -30,6 +30,7 @@ async function init() {
   setupLogout();
   setupCategoryForm();
   setupHeroEditor();
+  setupReferencesAdmin();
   setupProductForm();
   setupImagePicker();
   setupProductToolbar();
@@ -39,6 +40,7 @@ async function init() {
   if (DEMO_MODE) {
     demoCategories = JSON.parse(JSON.stringify(SAMPLE_CATEGORIES));
     demoProducts = JSON.parse(JSON.stringify(SAMPLE_PRODUCTS));
+    demoReferences = [1, 2, 3, 4].map((n) => ({ id: `ref-demo-${n}`, image_url: `assets/referencias/referencia-${n}.jpg`, caption: '', sort_order: n }));
     showDashboard(null);
     return;
   }
@@ -74,6 +76,7 @@ async function showDashboard(email) {
   setGreeting();
   await loadCategories();
   loadHeroSettings();
+  loadReferencesAdmin();
   await loadProducts();
 }
 
@@ -1625,4 +1628,296 @@ async function saveHeroSettings() {
   } finally {
     btn.disabled = false;
   }
+}
+
+/* ---------- REFERENCIAS ---------- */
+
+const REFERENCE_MAX_SIDE = 1800;
+let adminReferences = [];
+let demoReferences = [];
+let referencesBusy = false;
+
+function setRefsStatus(text, isError) {
+  const el = document.getElementById('refs-status');
+  el.textContent = text || '';
+  el.classList.toggle('error', !!isError);
+  el.hidden = !text;
+}
+
+function referencesTableMissing(error) {
+  return /testimonials|relation|schema cache|does not exist/i.test((error && error.message) || '');
+}
+
+function referencesErrorText(error) {
+  if (referencesTableMissing(error)) return 'Falta activar las referencias: ejecuta supabase/add_references.sql en el SQL Editor de Supabase.';
+  return friendlyDbError(error);
+}
+
+async function loadReferencesAdmin() {
+  if (DEMO_MODE) {
+    adminReferences = demoReferences.slice().sort((a, b) => a.sort_order - b.sort_order);
+    renderReferencesAdmin();
+    return;
+  }
+
+  const { data, error } = await supabaseClient
+    .from('testimonials')
+    .select('*')
+    .order('sort_order', { ascending: true })
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    adminReferences = [];
+    renderReferencesAdmin();
+    setRefsStatus(referencesErrorText(error), true);
+    return;
+  }
+
+  adminReferences = data || [];
+  renderReferencesAdmin();
+}
+
+function refIcon(path) {
+  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
+}
+
+function renderReferencesAdmin() {
+  const list = document.getElementById('refs-admin-list');
+  const count = document.getElementById('refs-count');
+  list.innerHTML = '';
+  const total = adminReferences.length;
+  count.textContent = total === 1 ? '1 referencia' : `${total} referencias`;
+
+  if (total === 0) {
+    list.style.display = 'block';
+    list.innerHTML = '<p class="empty-note">Aún no hay referencias. La sección no se muestra en la tienda hasta que subas al menos una.</p>';
+    return;
+  }
+  list.style.display = '';
+
+  adminReferences.forEach((ref, index) => {
+    const card = document.createElement('div');
+    card.className = 'ref-admin-card';
+    card.innerHTML = `
+      <div class="ref-admin-thumb">
+        <img alt="" loading="lazy">
+        <span class="ref-admin-num">${index + 1}</span>
+      </div>
+      <div class="ref-admin-body">
+        <input type="text" maxlength="80" placeholder="Texto (opcional)" aria-label="Texto de la referencia ${index + 1}">
+        <div class="ref-admin-actions">
+          <button type="button" class="icon-btn ref-left" aria-label="Mover antes">${refIcon('<path d="M15 5l-7 7 7 7"/>')}</button>
+          <button type="button" class="icon-btn ref-right" aria-label="Mover después">${refIcon('<path d="M9 5l7 7-7 7"/>')}</button>
+          <button type="button" class="icon-btn ref-del" aria-label="Eliminar referencia" title="Eliminar">${refIcon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>')}</button>
+        </div>
+      </div>
+    `;
+    card.querySelector('img').src = ref.image_url;
+    const input = card.querySelector('input');
+    input.value = ref.caption || '';
+    input.addEventListener('change', () => saveReferenceCaption(ref, input.value.trim()));
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        input.blur();
+      }
+    });
+    const left = card.querySelector('.ref-left');
+    const right = card.querySelector('.ref-right');
+    left.disabled = index === 0;
+    right.disabled = index === total - 1;
+    left.addEventListener('click', () => moveReference(index, -1));
+    right.addEventListener('click', () => moveReference(index, 1));
+    card.querySelector('.ref-del').addEventListener('click', () => deleteReference(ref));
+    list.appendChild(card);
+  });
+}
+
+function setupReferencesAdmin() {
+  const trigger = document.getElementById('refs-upload-trigger');
+  const input = document.getElementById('refs-input');
+
+  trigger.addEventListener('click', () => {
+    if (!referencesBusy) input.click();
+  });
+
+  input.addEventListener('change', () => {
+    const files = Array.from(input.files || []);
+    input.value = '';
+    if (files.length) uploadReferences(files);
+  });
+
+  ['dragenter', 'dragover'].forEach((type) => {
+    trigger.addEventListener(type, (e) => {
+      e.preventDefault();
+      trigger.classList.add('dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach((type) => {
+    trigger.addEventListener(type, (e) => {
+      e.preventDefault();
+      trigger.classList.remove('dragover');
+    });
+  });
+
+  trigger.addEventListener('drop', (e) => {
+    const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => f.type.startsWith('image/'));
+    if (files.length && !referencesBusy) uploadReferences(files);
+  });
+}
+
+async function compressReference(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(url);
+    const scale = Math.min(1, REFERENCE_MAX_SIDE / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await canvasToBlob(canvas, 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function uploadReferences(files) {
+  const trigger = document.getElementById('refs-upload-trigger');
+  referencesBusy = true;
+  trigger.disabled = true;
+
+  const firstOrder = adminReferences.length
+    ? Math.min(...adminReferences.map((r) => Number(r.sort_order) || 0)) - files.length
+    : 1;
+  let done = 0;
+  let failed = 0;
+  let fatal = null;
+
+  for (const [index, file] of files.entries()) {
+    setRefsStatus(files.length > 1 ? `Subiendo ${index + 1} de ${files.length}...` : 'Subiendo...');
+    try {
+      const blob = await compressReference(file);
+      const sortOrder = firstOrder + index;
+
+      if (DEMO_MODE) {
+        demoReferences.push({ id: nextDemoId('ref'), image_url: URL.createObjectURL(blob), caption: '', sort_order: sortOrder });
+        done += 1;
+        continue;
+      }
+
+      const path = `references/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error: upError } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
+      if (upError) throw upError;
+      const { data } = supabaseClient.storage.from('products').getPublicUrl(path);
+      const { error } = await supabaseClient.from('testimonials').insert({ image_url: data.publicUrl, sort_order: sortOrder });
+      if (error) {
+        await supabaseClient.storage.from('products').remove([path]);
+        throw error;
+      }
+      done += 1;
+    } catch (error) {
+      failed += 1;
+      if (error && error.message && referencesTableMissing(error)) {
+        fatal = error;
+        break;
+      }
+      if (error && error.message && error.message !== 'load' && error.message !== 'blob') fatal = fatal || error;
+    }
+  }
+
+  referencesBusy = false;
+  trigger.disabled = false;
+  await loadReferencesAdmin();
+
+  if (fatal && done === 0) {
+    setRefsStatus(referencesErrorText(fatal), true);
+  } else if (failed) {
+    setRefsStatus(`Se subieron ${done} de ${files.length}. ${failed === 1 ? 'Una imagen no se pudo leer' : `${failed} imágenes no se pudieron leer`}; prueba con otra foto.`, true);
+  } else {
+    setRefsStatus('');
+    showToast(done === 1 ? 'Referencia publicada' : `${done} referencias publicadas`);
+  }
+}
+
+async function saveReferenceCaption(ref, caption) {
+  if ((ref.caption || '') === caption) return;
+
+  if (DEMO_MODE) {
+    const item = demoReferences.find((r) => r.id === ref.id);
+    if (item) item.caption = caption;
+    ref.caption = caption;
+    showToast('Texto guardado');
+    return;
+  }
+
+  const { error } = await supabaseClient.from('testimonials').update({ caption: caption || null }).eq('id', ref.id);
+  if (error) {
+    setRefsStatus(referencesErrorText(error), true);
+    return;
+  }
+  ref.caption = caption;
+  setRefsStatus('');
+  showToast('Texto guardado');
+}
+
+async function moveReference(index, direction) {
+  const target = index + direction;
+  if (referencesBusy || target < 0 || target >= adminReferences.length) return;
+
+  const ordered = adminReferences.slice();
+  [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
+  const changes = [];
+  ordered.forEach((ref, i) => {
+    if (Number(ref.sort_order) !== i + 1) changes.push({ ref, sort_order: i + 1 });
+  });
+
+  adminReferences = ordered;
+  changes.forEach((c) => { c.ref.sort_order = c.sort_order; });
+  renderReferencesAdmin();
+
+  if (DEMO_MODE) return;
+
+  referencesBusy = true;
+  const results = await Promise.all(changes.map((c) =>
+    supabaseClient.from('testimonials').update({ sort_order: c.sort_order }).eq('id', c.ref.id)
+  ));
+  referencesBusy = false;
+  const failed = results.find((r) => r.error);
+  if (failed) {
+    setRefsStatus(referencesErrorText(failed.error), true);
+    await loadReferencesAdmin();
+  }
+}
+
+function storagePathFromUrl(url) {
+  const marker = '/storage/v1/object/public/products/';
+  const i = String(url || '').indexOf(marker);
+  return i === -1 ? null : decodeURIComponent(url.slice(i + marker.length).split('?')[0]);
+}
+
+async function deleteReference(ref) {
+  if (!confirm('¿Eliminar esta referencia? Dejará de verse en la tienda.')) return;
+
+  if (DEMO_MODE) {
+    demoReferences = demoReferences.filter((r) => r.id !== ref.id);
+    showToast('Referencia eliminada');
+    await loadReferencesAdmin();
+    return;
+  }
+
+  const { error } = await supabaseClient.from('testimonials').delete().eq('id', ref.id);
+  if (error) {
+    setRefsStatus(referencesErrorText(error), true);
+    return;
+  }
+  const path = storagePathFromUrl(ref.image_url);
+  if (path) await supabaseClient.storage.from('products').remove([path]);
+  setRefsStatus('');
+  showToast('Referencia eliminada');
+  await loadReferencesAdmin();
 }

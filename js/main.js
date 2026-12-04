@@ -25,6 +25,8 @@ async function init() {
 
   setupFeaturedCarousel();
   setupHeroBackground();
+  setupReferences();
+  loadReferences();
 
   await loadCategories();
   renderQuickCategories(null);
@@ -435,4 +437,202 @@ function updateFeaturedControls() {
 
   prev.disabled = track.scrollLeft <= 4;
   next.disabled = max <= 4 || track.scrollLeft >= max - 4;
+}
+
+const REFERENCES_FALLBACK = [1, 2, 3, 4].map((n) => ({
+  id: `ref-default-${n}`,
+  image_url: `assets/referencias/referencia-${n}.jpg`,
+  caption: '',
+}));
+let references = [];
+let refViewerIndex = 0;
+let refViewerPrevOverflow = '';
+let refViewerReturnFocus = null;
+
+async function loadReferences() {
+  let list = REFERENCES_FALLBACK;
+  try {
+    const { data, error } = await withTimeout(
+      supabaseClient
+        .from('testimonials')
+        .select('id, image_url, caption, sort_order, created_at')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: false }),
+      4000
+    );
+    if (!error && Array.isArray(data)) list = data.filter((r) => r && r.image_url);
+  } catch (e) {
+    list = REFERENCES_FALLBACK;
+  }
+  renderReferences(list);
+}
+
+function renderReferences(list) {
+  references = list.slice();
+  const section = document.getElementById('referencias');
+  const divider = document.getElementById('refs-divider');
+  const track = document.getElementById('refs-track');
+  if (!section || !track) return;
+
+  track.innerHTML = '';
+  section.hidden = list.length === 0;
+  if (divider) divider.hidden = list.length === 0;
+
+  list.forEach((ref, index) => {
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'ref-card';
+    card.setAttribute('aria-label', ref.caption ? `Ver referencia: ${ref.caption}` : `Ver referencia ${index + 1}`);
+
+    const img = document.createElement('img');
+    img.alt = ref.caption || `Referencia de cliente ${index + 1}`;
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.addEventListener('load', () => img.classList.add('loaded'));
+    img.addEventListener('error', () => {
+      card.remove();
+      references = references.filter((r) => r !== ref);
+      const section = document.getElementById('referencias');
+      if (!references.length) {
+        section.hidden = true;
+        if (divider) divider.hidden = true;
+      }
+      updateRefsControls();
+    });
+    img.src = ref.image_url;
+    if (img.complete && img.naturalWidth) img.classList.add('loaded');
+    card.appendChild(img);
+
+    if (ref.caption) {
+      const caption = document.createElement('span');
+      caption.className = 'ref-caption';
+      caption.textContent = ref.caption;
+      card.appendChild(caption);
+    }
+
+    card.addEventListener('click', () => openRefViewer(references.indexOf(ref)));
+    track.appendChild(card);
+  });
+
+  track.scrollLeft = 0;
+  updateRefsControls();
+}
+
+function setupReferences() {
+  const track = document.getElementById('refs-track');
+  const viewer = document.getElementById('ref-viewer');
+  if (!track || !viewer) return;
+
+  const prev = document.querySelector('.refs-arrow.prev');
+  const next = document.querySelector('.refs-arrow.next');
+  const step = () => Math.max(track.clientWidth * 0.8, 200);
+  prev.addEventListener('click', () => track.scrollBy({ left: -step(), behavior: 'smooth' }));
+  next.addEventListener('click', () => track.scrollBy({ left: step(), behavior: 'smooth' }));
+  track.addEventListener('scroll', updateRefsControls, { passive: true });
+  window.addEventListener('resize', updateRefsControls);
+
+  viewer.querySelector('.ref-viewer-close').addEventListener('click', closeRefViewer);
+  viewer.querySelector('.ref-viewer-nav.prev').addEventListener('click', () => stepRefViewer(-1));
+  viewer.querySelector('.ref-viewer-nav.next').addEventListener('click', () => stepRefViewer(1));
+  viewer.addEventListener('click', (e) => {
+    if (e.target === viewer || e.target.classList.contains('ref-viewer-figure')) closeRefViewer();
+  });
+
+  let startX = null;
+  let startY = null;
+  viewer.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  viewer.addEventListener('touchend', (e) => {
+    if (startX === null) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    startX = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) stepRefViewer(dx < 0 ? 1 : -1);
+    else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) closeRefViewer();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (viewer.hidden || viewer.classList.contains('closing')) return;
+    if (e.key === 'Escape') {
+      e.stopPropagation();
+      closeRefViewer();
+    } else if (e.key === 'ArrowLeft') {
+      stepRefViewer(-1);
+    } else if (e.key === 'ArrowRight') {
+      stepRefViewer(1);
+    }
+  }, true);
+}
+
+function updateRefsControls() {
+  const track = document.getElementById('refs-track');
+  const prev = document.querySelector('.refs-arrow.prev');
+  const next = document.querySelector('.refs-arrow.next');
+  if (!track || !prev || !next) return;
+  const max = track.scrollWidth - track.clientWidth;
+  prev.disabled = track.scrollLeft <= 4;
+  next.disabled = max <= 4 || track.scrollLeft >= max - 4;
+}
+
+function showRefAt(index) {
+  const total = references.length;
+  if (!total) return;
+  refViewerIndex = (index + total) % total;
+  const ref = references[refViewerIndex];
+  const img = document.getElementById('ref-viewer-img');
+  img.style.animation = 'none';
+  void img.offsetWidth;
+  img.style.animation = '';
+  img.src = ref.image_url;
+  img.alt = ref.caption || `Referencia de cliente ${refViewerIndex + 1}`;
+  document.getElementById('ref-viewer-caption').textContent = ref.caption || '';
+  document.getElementById('ref-viewer-count').textContent = total > 1 ? `${refViewerIndex + 1} / ${total}` : '';
+
+  [1, -1].forEach((d) => {
+    const near = references[(refViewerIndex + d + total) % total];
+    if (near) new Image().src = near.image_url;
+  });
+}
+
+function openRefViewer(index) {
+  const viewer = document.getElementById('ref-viewer');
+  if (!viewer || !references.length) return;
+  const single = references.length < 2;
+  viewer.querySelectorAll('.ref-viewer-nav').forEach((btn) => { btn.hidden = single; });
+  refViewerReturnFocus = document.activeElement;
+  showRefAt(index);
+  viewer.classList.remove('closing');
+  viewer.hidden = false;
+  refViewerPrevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  viewer.querySelector('.ref-viewer-close').focus({ preventScroll: true });
+}
+
+function stepRefViewer(delta) {
+  const viewer = document.getElementById('ref-viewer');
+  if (!viewer || viewer.hidden || references.length < 2) return;
+  showRefAt(refViewerIndex + delta);
+}
+
+function closeRefViewer() {
+  const viewer = document.getElementById('ref-viewer');
+  if (!viewer || viewer.hidden || viewer.classList.contains('closing')) return;
+
+  const finish = () => {
+    viewer.hidden = true;
+    viewer.classList.remove('closing');
+    document.body.style.overflow = refViewerPrevOverflow;
+    if (refViewerReturnFocus && refViewerReturnFocus.focus) refViewerReturnFocus.focus({ preventScroll: true });
+    refViewerReturnFocus = null;
+  };
+
+  if (prefersReducedMotion()) {
+    finish();
+    return;
+  }
+  viewer.classList.add('closing');
+  setTimeout(finish, 200);
 }

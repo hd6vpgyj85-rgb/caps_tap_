@@ -2189,6 +2189,241 @@
     .hero-bg.loaded{animation:none;}
     .guide-card, .guide-backdrop, .guide-steps li, .guide-section, .guide-num{animation:none !important;}
   }
+
+  .footer-social{
+    display:flex;
+    justify-content:center;
+    margin:4px 0 14px;
+  }
+
+  .footer-ig{
+    display:inline-flex;
+    align-items:center;
+    gap:9px;
+    padding:9px 18px 9px 12px;
+    border:1px solid var(--border);
+    border-radius:999px;
+    color:var(--text);
+    font-weight:600;
+    font-size:0.88rem;
+    transition:border-color .2s ease, color .2s ease, transform .15s ease;
+  }
+
+  .footer-ig svg{width:20px; height:20px; color:var(--gold-light);}
+
+  .footer-ig:active{transform:scale(.97);}
+
+  @media (hover:hover){
+    .footer-ig:hover{border-color:var(--gold); color:var(--gold-light);}
+  }
+
+  .refs-section{padding-bottom:8px;}
+
+  .refs-section[hidden]{display:none;}
+
+  .refs-section h2{margin-bottom:10px;}
+
+  .refs-sub{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.92rem;
+    max-width:420px;
+    margin:0 auto 22px;
+  }
+
+  .refs-wrap{position:relative;}
+
+  .refs-track{
+    display:flex;
+    gap:12px;
+    overflow-x:auto;
+    scroll-snap-type:x mandatory;
+    scroll-padding:0 20px;
+    padding:4px 20px 6px;
+    margin:0 -20px;
+    -webkit-overflow-scrolling:touch;
+    scrollbar-width:none;
+  }
+
+  .refs-track::-webkit-scrollbar{display:none;}
+
+  .ref-card{
+    position:relative;
+    flex:0 0 58%;
+    max-width:250px;
+    aspect-ratio:9 / 16;
+    border:1px solid var(--border);
+    border-radius:14px;
+    overflow:hidden;
+    background:#0f0f11;
+    padding:0;
+    cursor:zoom-in;
+    scroll-snap-align:start;
+    transition:border-color .2s ease, transform .15s ease;
+  }
+
+  .ref-card img{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+    object-position:center top;
+    display:block;
+    opacity:0;
+    transition:opacity .4s ease, transform .5s ease;
+  }
+
+  .ref-card img.loaded{opacity:1;}
+
+  .ref-card::after{
+    content:'';
+    position:absolute;
+    inset:auto 0 0 0;
+    height:38%;
+    background:linear-gradient(180deg, transparent, rgba(10,10,10,0.82));
+    pointer-events:none;
+  }
+
+  .ref-caption{
+    position:absolute;
+    left:12px;
+    right:12px;
+    bottom:12px;
+    z-index:1;
+    color:var(--text);
+    font-size:0.8rem;
+    font-weight:600;
+    text-align:left;
+    line-height:1.3;
+    text-shadow:0 1px 8px rgba(0,0,0,0.7);
+  }
+
+  .ref-card:active{transform:scale(.98);}
+
+  .ref-card:first-child{margin-left:auto;}
+
+  .ref-card:last-child{margin-right:auto;}
+
+  .refs-arrow{top:42%;}
+
+  .refs-ig{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    width:fit-content;
+    margin:24px auto 0;
+    color:var(--gold-light);
+    font-weight:600;
+    font-size:0.92rem;
+  }
+
+  .refs-ig svg{width:18px; height:18px;}
+
+  .refs-ig span{border-bottom:1px solid var(--gold); padding-bottom:2px; transition:letter-spacing .2s ease;}
+
+  .refs-ig:hover span{letter-spacing:0.04em;}
+
+  @media (hover:hover){
+    .ref-card:hover{border-color:var(--gold);}
+    .ref-card:hover img{transform:scale(1.03);}
+  }
+
+  @media (min-width:760px){
+    .ref-card{flex-basis:calc((100% - 36px) / 4);}
+    .refs-wrap .featured-arrow{display:flex;}
+  }
+
+  @media (min-width:1100px){
+    .ref-card{flex-basis:calc((100% - 48px) / 5); max-width:none;}
+  }
+
+  .ref-viewer{
+    position:fixed;
+    inset:0;
+    z-index:400;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:rgba(8,8,8,0.94);
+    backdrop-filter:blur(6px);
+    animation:guideFade .25s ease;
+    touch-action:pan-y;
+  }
+
+  .ref-viewer[hidden]{display:none;}
+
+  .ref-viewer.closing{animation:guideFadeOut .2s ease forwards;}
+
+  .ref-viewer-figure{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:12px;
+    max-width:min(92vw, 520px);
+    margin:0;
+  }
+
+  .ref-viewer-img{
+    max-width:100%;
+    max-height:calc(100vh - 150px);
+    max-height:calc(100svh - 150px);
+    border-radius:14px;
+    border:1px solid var(--border);
+    object-fit:contain;
+    background:#0f0f11;
+    animation:refZoom .28s ease;
+  }
+
+  .ref-viewer-caption{color:var(--text); font-size:0.92rem; text-align:center;}
+
+  .ref-viewer-caption:empty{display:none;}
+
+  .ref-viewer-count{color:var(--text-muted); font-size:0.78rem; letter-spacing:0.1em;}
+
+  .ref-viewer-close,
+  .ref-viewer-nav{
+    position:absolute;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    width:44px;
+    height:44px;
+    border-radius:50%;
+    border:1px solid var(--border);
+    background:rgba(21,21,21,0.92);
+    color:var(--gold-light);
+    cursor:pointer;
+    transition:border-color .2s ease, opacity .2s ease;
+  }
+
+  .ref-viewer-close{top:16px; right:16px;}
+
+  .ref-viewer-nav{top:50%; transform:translateY(-50%);}
+
+  .ref-viewer-nav.prev{left:12px;}
+
+  .ref-viewer-nav.next{right:12px;}
+
+  .ref-viewer-nav[hidden]{display:none;}
+
+  .ref-viewer-close svg, .ref-viewer-nav svg{width:18px; height:18px;}
+
+  @media (max-width:640px){
+    .ref-viewer-nav{top:auto; bottom:20px; transform:none;}
+    .ref-viewer-nav.prev{left:calc(50% - 96px);}
+    .ref-viewer-nav.next{right:calc(50% - 96px);}
+    .ref-viewer-img{max-height:calc(100vh - 190px); max-height:calc(100svh - 190px);}
+    .ref-viewer-figure{margin-bottom:56px;}
+  }
+
+  @media (hover:hover){
+    .ref-viewer-close:hover, .ref-viewer-nav:hover{border-color:var(--gold);}
+  }
+
+  @keyframes refZoom{from{opacity:0; transform:scale(.96);} to{opacity:1; transform:none;}}
+
+  @media (prefers-reduced-motion: reduce){
+    .ref-viewer, .ref-viewer-img{animation:none;}
+  }
 </style>
 </head>
 <body>
@@ -2266,6 +2501,20 @@
 
 <div class="divider" aria-hidden="true"><span></span></div>
 
+<section id="referencias" class="section refs-section" hidden>
+  <p class="eyebrow" data-reveal>Clientes reales</p>
+  <h2 data-reveal>Referencias</h2>
+  <p class="refs-sub" data-reveal>Entregas, pagos y clientes felices. Siempre confiables.</p>
+  <div class="refs-wrap">
+    <button type="button" class="featured-arrow refs-arrow prev" aria-label="Anterior" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div id="refs-track" class="refs-track"></div>
+    <button type="button" class="featured-arrow refs-arrow next" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <a class="refs-ig" href="https://www.instagram.com/caps_tap_/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg><span>Ver más en Instagram</span></a>
+</section>
+
+<div class="divider" id="refs-divider" aria-hidden="true" hidden><span></span></div>
+
 <section class="contact-cta">
   <div class="contact-cta-inner">
     <h2>¿Listo para tu pedido?</h2>
@@ -2286,6 +2535,9 @@
     <a href="index.html">Inicio</a>
     <a href="tienda.html">Tienda</a>
   </nav>
+  <div class="footer-social">
+    <a class="footer-ig" href="https://www.instagram.com/caps_tap_/" target="_blank" rel="noopener" aria-label="Instagram de Caps Tap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor"/></svg>@caps_tap_</a>
+  </div>
   <div class="footer-links">
     <a href="#" data-buy-guide>Cómo comprar</a>
     <a id="footer-whatsapp" href="#" target="_blank" rel="noopener">WhatsApp</a>
@@ -2294,6 +2546,17 @@
   <p>&copy; <span id="footer-year"></span> Caps Tap. Todos los derechos reservados.</p>
   <p class="footer-love">Hecho con cariño para ti.</p>
 </footer>
+
+<div id="ref-viewer" class="ref-viewer" role="dialog" aria-modal="true" aria-label="Referencia" hidden>
+  <button type="button" class="ref-viewer-close" aria-label="Cerrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <button type="button" class="ref-viewer-nav prev" aria-label="Anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+  <figure class="ref-viewer-figure">
+    <img class="ref-viewer-img" id="ref-viewer-img" alt="">
+    <figcaption class="ref-viewer-caption" id="ref-viewer-caption"></figcaption>
+    <span class="ref-viewer-count" id="ref-viewer-count"></span>
+  </figure>
+  <button type="button" class="ref-viewer-nav next" aria-label="Siguiente"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+</div>
 
 <a id="whatsapp-float" class="whatsapp-float" href="#" target="_blank" rel="noopener" aria-label="Escríbenos por WhatsApp">
   <svg viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.7-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.6-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.1.2-.3.3-.5.1-.2 0-.4 0-.5C10 9 9.4 7.6 9.1 7c-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3 4.8 4.3.7.3 1.2.5 1.6.6.7.2 1.3.2 1.8.1.5-.1 1.7-.7 1.9-1.3.2-.7.2-1.2.2-1.3-.1-.1-.3-.2-.6-.3z"/><path d="M12 2a10 10 0 00-8.5 15.3L2 22l4.8-1.3A10 10 0 1012 2zm0 18.2c-1.6 0-3.1-.4-4.4-1.2l-.3-.2-3.1.8.8-3-.2-.3A8.2 8.2 0 1120.2 12 8.2 8.2 0 0112 20.2z"/></svg>

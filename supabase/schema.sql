@@ -40,8 +40,17 @@ create table if not exists site_settings (
   updated_at timestamptz not null default now()
 );
 
+create table if not exists testimonials (
+  id uuid primary key default gen_random_uuid(),
+  image_url text not null,
+  caption text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
 alter table categories enable row level security;
 alter table site_settings enable row level security;
+alter table testimonials enable row level security;
 alter table products enable row level security;
 
 grant usage on schema public to anon, authenticated;
@@ -49,6 +58,8 @@ grant select on public.categories, public.products to anon, authenticated;
 grant insert, update, delete on public.categories, public.products to authenticated;
 grant select on public.site_settings to anon, authenticated;
 grant insert, update, delete on public.site_settings to authenticated;
+grant select on public.testimonials to anon, authenticated;
+grant insert, update, delete on public.testimonials to authenticated;
 
 create policy "Lectura publica categorias" on categories for select using (true);
 create policy "Lectura publica productos" on products for select using (true);
@@ -64,6 +75,12 @@ create policy "Admin gestiona productos" on products for all
 create policy "Lectura publica ajustes" on site_settings for select using (true);
 
 create policy "Admin gestiona ajustes" on site_settings for all
+  using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
+  with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
+
+create policy "Lectura publica referencias" on testimonials for select using (true);
+
+create policy "Admin gestiona referencias" on testimonials for all
   using (auth.jwt() ->> 'email' = 'capstap02@gmail.com')
   with check (auth.jwt() ->> 'email' = 'capstap02@gmail.com');
 
@@ -89,3 +106,9 @@ insert into categories (name, slug, icon, sort_order) values
   ('Hoodies', 'hoodies', 'hoodie', 3),
   ('Crocs', 'crocs', 'sandal', 4)
 on conflict (slug) do nothing;
+
+insert into testimonials (image_url, sort_order) values
+  ('assets/referencias/referencia-1.jpg', 1),
+  ('assets/referencias/referencia-2.jpg', 2),
+  ('assets/referencias/referencia-3.jpg', 3),
+  ('assets/referencias/referencia-4.jpg', 4);
