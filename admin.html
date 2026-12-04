@@ -1198,100 +1198,332 @@
     border:1px solid var(--border);
   }
 
-  .refs-drop{
-    width:100%;
-    display:flex;
-    flex-direction:column;
-    align-items:center;
-    gap:8px;
-    padding:28px 16px;
-    margin-top:14px;
-    border:1.5px dashed var(--border);
-    border-radius:14px;
-    background:transparent;
-    color:var(--text);
-    font-weight:600;
-    font-size:0.95rem;
-    cursor:pointer;
-    transition:border-color .2s ease, background .2s ease;
-  }
+  .refs-panel{transition:border-color .2s ease, background .2s ease;}
 
-  .refs-drop svg{width:30px; height:30px; color:var(--gold-light);}
-
-  .refs-drop small{color:var(--text-muted); font-weight:500; font-size:0.78rem;}
-
-  .refs-drop:hover, .refs-drop.dragover{border-color:var(--gold); background:rgba(201,168,118,0.06);}
-
-  .refs-drop[disabled]{opacity:.6; cursor:progress;}
+  .refs-panel.dragover{border-color:var(--gold); background:#211f1b;}
 
   .refs-admin-head{
     display:flex;
     align-items:baseline;
     justify-content:space-between;
     gap:12px;
-    margin-bottom:16px;
+    margin-bottom:6px;
   }
 
   .refs-admin-head h2{margin-bottom:0;}
 
   .refs-admin-head span{color:var(--text-muted); font-size:0.82rem;}
 
-  .refs-admin-grid{
-    display:grid;
-    grid-template-columns:repeat(2, minmax(0, 1fr));
-    gap:12px;
+  .refs-stories{
+    display:flex;
+    gap:16px;
+    overflow-x:auto;
+    padding:18px 20px 6px;
+    margin:0 -20px;
+    scroll-snap-type:x proximity;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
   }
 
-  .ref-admin-card{
+  .refs-stories::-webkit-scrollbar{display:none;}
+
+  .story-bubble{
+    flex:0 0 auto;
+    width:78px;
     display:flex;
     flex-direction:column;
-    border:1px solid var(--border);
-    border-radius:12px;
-    overflow:hidden;
-    background:#151515;
+    align-items:center;
+    gap:7px;
+    padding:0;
+    background:none;
+    border:none;
+    color:var(--text);
+    scroll-snap-align:start;
+    transition:transform .15s ease;
   }
 
-  .ref-admin-thumb{
+  .story-bubble:active{transform:scale(.94);}
+
+  .story-ring{
     position:relative;
-    aspect-ratio:9 / 14;
+    width:74px;
+    height:74px;
+    border-radius:50%;
+    padding:3px;
+    background:conic-gradient(from 210deg, #8a6d3f, var(--gold), var(--gold-light), var(--gold), #8a6d3f);
+  }
+
+  .story-ring img{
+    width:100%;
+    height:100%;
+    border-radius:50%;
+    object-fit:cover;
+    object-position:center;
+    display:block;
+    border:3px solid var(--card);
     background:#0f0f11;
   }
 
-  .ref-admin-thumb img{width:100%; height:100%; object-fit:cover; object-position:center top; display:block;}
-
-  .ref-admin-num{
+  .story-num{
     position:absolute;
-    top:8px;
-    left:8px;
-    min-width:24px;
-    height:24px;
-    padding:0 7px;
+    right:-2px;
+    bottom:-2px;
+    min-width:22px;
+    height:22px;
+    padding:0 6px;
     border-radius:999px;
-    background:rgba(15,15,15,0.85);
-    border:1px solid var(--border);
-    color:var(--gold-light);
-    font-size:0.72rem;
+    background:var(--gold);
+    color:#15130d;
+    border:2px solid var(--card);
+    font-size:0.68rem;
     font-weight:700;
     display:flex;
     align-items:center;
     justify-content:center;
   }
 
-  .ref-admin-body{padding:10px; display:flex; flex-direction:column; gap:8px;}
+  .story-label{
+    width:100%;
+    font-size:0.72rem;
+    color:var(--text-muted);
+    text-align:center;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
 
-  .ref-admin-body input{margin:0; padding:8px 10px; font-size:0.8rem;}
+  .story-bubble.has-caption .story-label{color:var(--text);}
 
-  .ref-admin-actions{display:flex; align-items:center; gap:6px;}
+  .story-add .story-ring{
+    background:none;
+    border:1.5px dashed var(--gold);
+    padding:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    color:var(--gold-light);
+  }
 
-  .ref-admin-actions .icon-btn{width:32px; height:32px;}
+  .story-add .story-ring svg{width:28px; height:28px;}
 
-  .ref-admin-actions .icon-btn svg{width:15px; height:15px;}
+  .story-add .story-label{color:var(--gold-light); font-weight:600;}
 
-  .ref-admin-actions .icon-btn[disabled]{opacity:.35; pointer-events:none;}
+  .story-add[disabled]{cursor:progress;}
 
-  .ref-admin-actions .ref-del{margin-left:auto; color:var(--danger); border-color:rgba(224,87,90,0.45);}
+  .story-add[disabled] .story-ring{animation:storyPulse 1.2s ease-in-out infinite;}
 
-  .ref-admin-actions .ref-del:hover{background:var(--danger); border-color:var(--danger); color:#fff;}
+  .story-add[disabled] .story-ring svg{display:none;}
+
+  .story-add-progress{font-size:0.78rem; font-weight:700;}
+
+  .refs-empty{color:var(--text-muted); font-size:0.88rem; margin-top:12px;}
+
+  .refs-empty[hidden]{display:none;}
+
+  @media (hover:hover){
+    .story-bubble:hover .story-ring{filter:brightness(1.12);}
+    .story-add:hover .story-ring{background:rgba(201,168,118,0.08);}
+  }
+
+  @media (min-width:760px){
+    .refs-stories{flex-wrap:wrap; overflow:visible; margin:0; padding:18px 0 6px; gap:22px 20px;}
+    .story-bubble{width:92px;}
+    .story-ring{width:88px; height:88px;}
+  }
+
+  .story-viewer{
+    position:fixed;
+    inset:0;
+    z-index:120;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#000;
+    animation:storyFade .2s ease;
+  }
+
+  .story-viewer[hidden]{display:none;}
+
+  .story-viewer.closing{animation:storyFadeOut .18s ease forwards;}
+
+  .story-frame{
+    position:relative;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    background:#000;
+    overflow:hidden;
+  }
+
+  .story-media{
+    position:relative;
+    flex:1;
+    min-height:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#0b0b0b;
+  }
+
+  .story-media img{
+    max-width:100%;
+    max-height:100%;
+    object-fit:contain;
+    display:block;
+    animation:storyIn .25s ease;
+  }
+
+  .story-head{
+    position:absolute;
+    top:0;
+    left:0;
+    right:0;
+    z-index:3;
+    padding:calc(10px + env(safe-area-inset-top)) 12px 40px;
+    background:linear-gradient(180deg, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.55) 55%, transparent 100%);
+  }
+
+  .story-bars{display:flex; gap:4px; margin-bottom:10px;}
+
+  .story-bars span{
+    flex:1;
+    height:2.5px;
+    border-radius:2px;
+    background:rgba(255,255,255,0.3);
+    overflow:hidden;
+  }
+
+  .story-bars span.done{background:rgba(255,255,255,0.85);}
+
+  .story-bars span.current{background:var(--gold-light);}
+
+  .story-top{display:flex; align-items:center; gap:10px;}
+
+  .story-avatar{width:32px; height:32px; border-radius:50%; object-fit:cover; border:1.5px solid var(--gold);}
+
+  .story-who{flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.2;}
+
+  .story-who strong{font-size:0.86rem; color:#fff;}
+
+  .story-who span{font-size:0.74rem; color:rgba(255,255,255,0.7);}
+
+  .story-close{
+    width:40px;
+    height:40px;
+    border-radius:50%;
+    border:none;
+    background:rgba(0,0,0,0.35);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .story-close svg{width:20px; height:20px;}
+
+  .story-tap{
+    position:absolute;
+    top:0;
+    bottom:0;
+    z-index:2;
+    width:35%;
+    background:none;
+    border:none;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+  }
+
+  .story-tap.prev{left:0;}
+
+  .story-tap.next{right:0; width:65%;}
+
+  .story-tap[hidden]{display:none;}
+
+  .story-caption-preview{
+    position:absolute;
+    left:50%;
+    bottom:18px;
+    z-index:2;
+    transform:translateX(-50%);
+    max-width:calc(100% - 40px);
+    padding:7px 14px;
+    border-radius:10px;
+    background:rgba(0,0,0,0.72);
+    color:#fff;
+    font-size:0.88rem;
+    font-weight:600;
+    text-align:center;
+    pointer-events:none;
+  }
+
+  .story-caption-preview:empty{display:none;}
+
+  .story-tools{
+    flex:0 0 auto;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    padding:12px 12px calc(12px + env(safe-area-inset-bottom));
+    background:#111;
+    border-top:1px solid #222;
+  }
+
+  .story-tools input{
+    border-radius:999px;
+    padding:11px 16px;
+    background:#1b1b1b;
+    border-color:#333;
+    font-size:0.9rem;
+  }
+
+  .story-actions{display:flex; gap:8px;}
+
+  .story-btn{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:6px;
+    padding:10px 8px;
+    border-radius:12px;
+    border:1px solid #333;
+    background:#1b1b1b;
+    color:var(--text);
+    font-size:0.8rem;
+    font-weight:600;
+    transition:border-color .2s ease, background .2s ease, color .2s ease, opacity .2s ease;
+  }
+
+  .story-btn svg{width:16px; height:16px; flex-shrink:0;}
+
+  .story-btn[disabled]{opacity:.35; pointer-events:none;}
+
+  .story-btn.danger{color:var(--danger); border-color:rgba(224,87,90,0.4);}
+
+  @media (hover:hover){
+    .story-btn:hover{border-color:var(--gold); color:var(--gold-light);}
+    .story-btn.danger:hover{background:var(--danger); border-color:var(--danger); color:#fff;}
+    .story-close:hover{background:rgba(255,255,255,0.15);}
+  }
+
+  @media (min-width:700px){
+    .story-viewer{background:rgba(5,5,5,0.92); backdrop-filter:blur(8px); padding:24px;}
+    .story-frame{width:min(420px, 100%); height:min(860px, 100%); border-radius:20px; border:1px solid #2a2a2a; box-shadow:0 30px 80px rgba(0,0,0,0.6);}
+    .story-head{padding-top:12px;}
+  }
+
+  @keyframes storyFade{from{opacity:0;} to{opacity:1;}}
+
+  @keyframes storyFadeOut{from{opacity:1;} to{opacity:0;}}
+
+  @keyframes storyIn{from{opacity:0; transform:scale(.98);} to{opacity:1; transform:none;}}
+
+  @keyframes storyPulse{0%, 100%{opacity:1;} 50%{opacity:.45;}}
+
+  @media (prefers-reduced-motion: reduce){
+    .story-viewer, .story-media img, .story-add[disabled] .story-ring{animation:none;}
+  }
 
   .refs-status{display:block; margin-top:12px;}
 
@@ -1299,13 +1531,6 @@
 
   .refs-status.error{color:var(--danger);}
 
-  @media (min-width:640px){
-    .refs-admin-grid{grid-template-columns:repeat(3, minmax(0, 1fr));}
-  }
-
-  @media (min-width:1000px){
-    .refs-admin-grid{grid-template-columns:repeat(5, minmax(0, 1fr));}
-  }
 </style>
 </head>
 <body>
@@ -1619,23 +1844,16 @@
     <section id="tab-referencias" class="admin-tab">
       <p class="page-title">Caps Tap</p>
       <h1 class="page-heading">Referencias</h1>
-      <div class="panel">
-        <h2>Subir referencias</h2>
-        <p class="field-hint">Capturas de clientes contentos, entregas o pagos. Se muestran en la página principal, en la sección "Referencias". Puedes elegir varias a la vez; las nuevas aparecen primero.</p>
-        <button type="button" id="refs-upload-trigger" class="refs-drop">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>
-          Elegir capturas
-          <small>Fotos verticales (como historias) se ven mejor</small>
-        </button>
-        <input type="file" id="refs-input" accept="image/*" multiple hidden>
-        <p id="refs-status" class="status-msg refs-status" hidden></p>
-      </div>
-      <div class="panel" style="margin-top:16px;">
+      <div class="panel refs-panel" id="refs-panel">
         <div class="refs-admin-head">
           <h2>Publicadas</h2>
           <span id="refs-count"></span>
         </div>
-        <div id="refs-admin-list" class="refs-admin-grid"></div>
+        <p class="field-hint">Capturas de clientes, entregas o pagos. Salen en la página principal en este orden. Toca una para verla, ponerle texto, moverla o eliminarla.</p>
+        <div id="refs-stories" class="refs-stories"></div>
+        <p id="refs-empty" class="refs-empty" hidden>Aún no hay referencias. Toca "Nueva" para subir tus capturas; la sección aparece en la tienda en cuanto subas la primera.</p>
+        <input type="file" id="refs-input" accept="image/*" multiple hidden>
+        <p id="refs-status" class="status-msg refs-status" hidden></p>
       </div>
     </section>
   </main>
@@ -1658,6 +1876,46 @@
       <span>Referencias</span>
     </button>
   </nav>
+  <div id="story-viewer" class="story-viewer" role="dialog" aria-modal="true" aria-label="Referencia" hidden>
+    <div class="story-frame">
+      <div class="story-media" id="story-media">
+        <img id="story-img" alt="">
+        <button type="button" class="story-tap prev" aria-label="Anterior"></button>
+        <button type="button" class="story-tap next" aria-label="Siguiente"></button>
+        <span class="story-caption-preview" id="story-caption-preview"></span>
+        <div class="story-head">
+          <div class="story-bars" id="story-bars"></div>
+          <div class="story-top">
+            <img class="story-avatar" src="assets/logo.jpg" alt="">
+            <div class="story-who">
+              <strong>caps_tap_</strong>
+              <span id="story-pos"></span>
+            </div>
+            <button type="button" class="story-close" id="story-close" aria-label="Cerrar">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="story-tools">
+        <input type="text" id="story-caption" maxlength="80" placeholder="Agregar texto (opcional)" aria-label="Texto de la referencia">
+        <div class="story-actions">
+          <button type="button" class="story-btn" id="story-move-left" aria-label="Mover antes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+            Antes
+          </button>
+          <button type="button" class="story-btn" id="story-move-right" aria-label="Mover después">
+            Después
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+          <button type="button" class="story-btn danger" id="story-delete" aria-label="Eliminar referencia">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
+            Eliminar
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>

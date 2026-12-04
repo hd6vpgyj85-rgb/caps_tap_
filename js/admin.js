@@ -1636,6 +1636,9 @@ const REFERENCE_MAX_SIDE = 1800;
 let adminReferences = [];
 let demoReferences = [];
 let referencesBusy = false;
+let storyIndex = -1;
+let storyPrevOverflow = '';
+let storyReturnFocus = null;
 
 function setRefsStatus(text, isError) {
   const el = document.getElementById('refs-status');
@@ -1654,92 +1657,82 @@ function referencesErrorText(error) {
 }
 
 async function loadReferencesAdmin() {
+  const currentId = storyIndex >= 0 && adminReferences[storyIndex] ? adminReferences[storyIndex].id : null;
+
   if (DEMO_MODE) {
     adminReferences = demoReferences.slice().sort((a, b) => a.sort_order - b.sort_order);
-    renderReferencesAdmin();
-    return;
+  } else {
+    const { data, error } = await supabaseClient
+      .from('testimonials')
+      .select('*')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: false });
+
+    if (error) {
+      adminReferences = [];
+      renderReferencesAdmin();
+      setRefsStatus(referencesErrorText(error), true);
+      return;
+    }
+    adminReferences = data || [];
   }
 
-  const { data, error } = await supabaseClient
-    .from('testimonials')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    adminReferences = [];
-    renderReferencesAdmin();
-    setRefsStatus(referencesErrorText(error), true);
-    return;
-  }
-
-  adminReferences = data || [];
   renderReferencesAdmin();
+  if (isStoryOpen()) {
+    const found = adminReferences.findIndex((r) => r.id === currentId);
+    if (found >= 0) showStory(found);
+    else if (adminReferences.length) showStory(Math.min(storyIndex, adminReferences.length - 1));
+    else closeStory();
+  }
 }
 
-function refIcon(path) {
-  return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${path}</svg>`;
-}
+const STORY_PLUS_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
 function renderReferencesAdmin() {
-  const list = document.getElementById('refs-admin-list');
-  const count = document.getElementById('refs-count');
-  list.innerHTML = '';
+  const row = document.getElementById('refs-stories');
   const total = adminReferences.length;
-  count.textContent = total === 1 ? '1 referencia' : `${total} referencias`;
+  document.getElementById('refs-count').textContent = total === 1 ? '1 publicada' : `${total} publicadas`;
+  document.getElementById('refs-empty').hidden = total > 0;
 
-  if (total === 0) {
-    list.style.display = 'block';
-    list.innerHTML = '<p class="empty-note">Aún no hay referencias. La sección no se muestra en la tienda hasta que subas al menos una.</p>';
-    return;
-  }
-  list.style.display = '';
+  row.innerHTML = '';
+
+  const add = document.createElement('button');
+  add.type = 'button';
+  add.className = 'story-bubble story-add';
+  add.id = 'refs-add';
+  add.disabled = referencesBusy;
+  add.setAttribute('aria-label', 'Subir nuevas referencias');
+  add.innerHTML = `<span class="story-ring">${STORY_PLUS_ICON}<span class="story-add-progress" id="refs-add-progress"></span></span><span class="story-label" id="refs-add-label">${referencesBusy ? 'Subiendo...' : 'Nueva'}</span>`;
+  add.addEventListener('click', () => {
+    if (!referencesBusy) document.getElementById('refs-input').click();
+  });
+  row.appendChild(add);
 
   adminReferences.forEach((ref, index) => {
-    const card = document.createElement('div');
-    card.className = 'ref-admin-card';
-    card.innerHTML = `
-      <div class="ref-admin-thumb">
-        <img alt="" loading="lazy">
-        <span class="ref-admin-num">${index + 1}</span>
-      </div>
-      <div class="ref-admin-body">
-        <input type="text" maxlength="80" placeholder="Texto (opcional)" aria-label="Texto de la referencia ${index + 1}">
-        <div class="ref-admin-actions">
-          <button type="button" class="icon-btn ref-left" aria-label="Mover antes">${refIcon('<path d="M15 5l-7 7 7 7"/>')}</button>
-          <button type="button" class="icon-btn ref-right" aria-label="Mover después">${refIcon('<path d="M9 5l7 7-7 7"/>')}</button>
-          <button type="button" class="icon-btn ref-del" aria-label="Eliminar referencia" title="Eliminar">${refIcon('<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>')}</button>
-        </div>
-      </div>
-    `;
-    card.querySelector('img').src = ref.image_url;
-    const input = card.querySelector('input');
-    input.value = ref.caption || '';
-    input.addEventListener('change', () => saveReferenceCaption(ref, input.value.trim()));
-    input.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        input.blur();
-      }
-    });
-    const left = card.querySelector('.ref-left');
-    const right = card.querySelector('.ref-right');
-    left.disabled = index === 0;
-    right.disabled = index === total - 1;
-    left.addEventListener('click', () => moveReference(index, -1));
-    right.addEventListener('click', () => moveReference(index, 1));
-    card.querySelector('.ref-del').addEventListener('click', () => deleteReference(ref));
-    list.appendChild(card);
+    const bubble = document.createElement('button');
+    bubble.type = 'button';
+    bubble.className = 'story-bubble' + (ref.caption ? ' has-caption' : '');
+    bubble.setAttribute('aria-label', `Abrir referencia ${index + 1}${ref.caption ? `: ${ref.caption}` : ''}`);
+    bubble.innerHTML = `<span class="story-ring"><img alt="" loading="lazy"><span class="story-num">${index + 1}</span></span><span class="story-label"></span>`;
+    bubble.querySelector('img').src = ref.image_url;
+    bubble.querySelector('.story-label').textContent = ref.caption || `Referencia ${index + 1}`;
+    bubble.addEventListener('click', () => openStory(index));
+    row.appendChild(bubble);
   });
+}
+
+function setUploadProgress(text) {
+  const label = document.getElementById('refs-add-label');
+  const progress = document.getElementById('refs-add-progress');
+  const add = document.getElementById('refs-add');
+  if (add) add.disabled = referencesBusy;
+  if (label) label.textContent = referencesBusy ? 'Subiendo...' : 'Nueva';
+  if (progress) progress.textContent = text || '';
 }
 
 function setupReferencesAdmin() {
-  const trigger = document.getElementById('refs-upload-trigger');
+  const panel = document.getElementById('refs-panel');
   const input = document.getElementById('refs-input');
-
-  trigger.addEventListener('click', () => {
-    if (!referencesBusy) input.click();
-  });
 
   input.addEventListener('change', () => {
     const files = Array.from(input.files || []);
@@ -1748,23 +1741,25 @@ function setupReferencesAdmin() {
   });
 
   ['dragenter', 'dragover'].forEach((type) => {
-    trigger.addEventListener(type, (e) => {
+    panel.addEventListener(type, (e) => {
+      if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes('Files')) return;
       e.preventDefault();
-      trigger.classList.add('dragover');
+      panel.classList.add('dragover');
     });
   });
 
-  ['dragleave', 'drop'].forEach((type) => {
-    trigger.addEventListener(type, (e) => {
-      e.preventDefault();
-      trigger.classList.remove('dragover');
-    });
+  panel.addEventListener('dragleave', (e) => {
+    if (!panel.contains(e.relatedTarget)) panel.classList.remove('dragover');
   });
 
-  trigger.addEventListener('drop', (e) => {
+  panel.addEventListener('drop', (e) => {
+    e.preventDefault();
+    panel.classList.remove('dragover');
     const files = Array.from((e.dataTransfer && e.dataTransfer.files) || []).filter((f) => f.type.startsWith('image/'));
     if (files.length && !referencesBusy) uploadReferences(files);
   });
+
+  setupStoryViewer();
 }
 
 async function compressReference(file) {
@@ -1787,87 +1782,91 @@ async function compressReference(file) {
 }
 
 async function uploadReferences(files) {
-  const trigger = document.getElementById('refs-upload-trigger');
   referencesBusy = true;
-  trigger.disabled = true;
+  setRefsStatus('');
 
   const firstOrder = adminReferences.length
     ? Math.min(...adminReferences.map((r) => Number(r.sort_order) || 0)) - files.length
     : 1;
   let done = 0;
-  let failed = 0;
+  let unreadable = 0;
   let fatal = null;
 
   for (const [index, file] of files.entries()) {
-    setRefsStatus(files.length > 1 ? `Subiendo ${index + 1} de ${files.length}...` : 'Subiendo...');
+    setUploadProgress(files.length > 1 ? `${index + 1}/${files.length}` : '');
+    let blob;
     try {
-      const blob = await compressReference(file);
-      const sortOrder = firstOrder + index;
-
-      if (DEMO_MODE) {
-        demoReferences.push({ id: nextDemoId('ref'), image_url: URL.createObjectURL(blob), caption: '', sort_order: sortOrder });
-        done += 1;
-        continue;
-      }
-
-      const path = `references/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const { error: upError } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
-      if (upError) throw upError;
-      const { data } = supabaseClient.storage.from('products').getPublicUrl(path);
-      const { error } = await supabaseClient.from('testimonials').insert({ image_url: data.publicUrl, sort_order: sortOrder });
-      if (error) {
-        await supabaseClient.storage.from('products').remove([path]);
-        throw error;
-      }
-      done += 1;
-    } catch (error) {
-      failed += 1;
-      if (error && error.message && referencesTableMissing(error)) {
-        fatal = error;
-        break;
-      }
-      if (error && error.message && error.message !== 'load' && error.message !== 'blob') fatal = fatal || error;
+      blob = await compressReference(file);
+    } catch (e) {
+      unreadable += 1;
+      continue;
     }
+
+    const sortOrder = firstOrder + index;
+
+    if (DEMO_MODE) {
+      demoReferences.push({ id: nextDemoId('ref'), image_url: URL.createObjectURL(blob), caption: '', sort_order: sortOrder });
+      done += 1;
+      continue;
+    }
+
+    const path = `references/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+    const { error: upError } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
+    if (upError) {
+      fatal = upError;
+      break;
+    }
+    const { data } = supabaseClient.storage.from('products').getPublicUrl(path);
+    const { error } = await supabaseClient.from('testimonials').insert({ image_url: data.publicUrl, sort_order: sortOrder });
+    if (error) {
+      await supabaseClient.storage.from('products').remove([path]);
+      fatal = error;
+      break;
+    }
+    done += 1;
   }
 
   referencesBusy = false;
-  trigger.disabled = false;
+  setUploadProgress('');
   await loadReferencesAdmin();
 
-  if (fatal && done === 0) {
-    setRefsStatus(referencesErrorText(fatal), true);
-  } else if (failed) {
-    setRefsStatus(`Se subieron ${done} de ${files.length}. ${failed === 1 ? 'Una imagen no se pudo leer' : `${failed} imágenes no se pudieron leer`}; prueba con otra foto.`, true);
+  if (fatal) {
+    setRefsStatus(done ? `Se subieron ${done} de ${files.length}. ${referencesErrorText(fatal)}` : referencesErrorText(fatal), true);
+  } else if (unreadable) {
+    setRefsStatus(`Se subieron ${done} de ${files.length}. ${unreadable === 1 ? 'Una imagen no se pudo leer' : `${unreadable} imágenes no se pudieron leer`}; prueba con otra foto.`, true);
   } else {
-    setRefsStatus('');
     showToast(done === 1 ? 'Referencia publicada' : `${done} referencias publicadas`);
   }
 }
 
 async function saveReferenceCaption(ref, caption) {
-  if ((ref.caption || '') === caption) return;
+  if (!ref || (ref.caption || '') === caption) return;
+  const previous = ref.caption || '';
+  ref.caption = caption;
+  renderReferencesAdmin();
 
   if (DEMO_MODE) {
     const item = demoReferences.find((r) => r.id === ref.id);
     if (item) item.caption = caption;
-    ref.caption = caption;
-    showToast('Texto guardado');
+    showToast(caption ? 'Texto guardado' : 'Texto quitado');
     return;
   }
 
   const { error } = await supabaseClient.from('testimonials').update({ caption: caption || null }).eq('id', ref.id);
   if (error) {
+    ref.caption = previous;
+    renderReferencesAdmin();
+    if (isStoryOpen()) showStory(storyIndex);
     setRefsStatus(referencesErrorText(error), true);
+    showToast('No se pudo guardar el texto');
     return;
   }
-  ref.caption = caption;
-  setRefsStatus('');
-  showToast('Texto guardado');
+  showToast(caption ? 'Texto guardado' : 'Texto quitado');
 }
 
 async function moveReference(index, direction) {
   const target = index + direction;
-  if (referencesBusy || target < 0 || target >= adminReferences.length) return;
+  if (referencesBusy || target < 0 || target >= adminReferences.length) return false;
 
   const ordered = adminReferences.slice();
   [ordered[index], ordered[target]] = [ordered[target], ordered[index]];
@@ -1878,9 +1877,15 @@ async function moveReference(index, direction) {
 
   adminReferences = ordered;
   changes.forEach((c) => { c.ref.sort_order = c.sort_order; });
+  if (DEMO_MODE) {
+    changes.forEach((c) => {
+      const item = demoReferences.find((r) => r.id === c.ref.id);
+      if (item) item.sort_order = c.sort_order;
+    });
+  }
   renderReferencesAdmin();
 
-  if (DEMO_MODE) return;
+  if (DEMO_MODE) return true;
 
   referencesBusy = true;
   const results = await Promise.all(changes.map((c) =>
@@ -1891,7 +1896,9 @@ async function moveReference(index, direction) {
   if (failed) {
     setRefsStatus(referencesErrorText(failed.error), true);
     await loadReferencesAdmin();
+    return false;
   }
+  return true;
 }
 
 function storagePathFromUrl(url) {
@@ -1905,19 +1912,180 @@ async function deleteReference(ref) {
 
   if (DEMO_MODE) {
     demoReferences = demoReferences.filter((r) => r.id !== ref.id);
-    showToast('Referencia eliminada');
-    await loadReferencesAdmin();
-    return;
+  } else {
+    const { error } = await supabaseClient.from('testimonials').delete().eq('id', ref.id);
+    if (error) {
+      setRefsStatus(referencesErrorText(error), true);
+      return;
+    }
+    const path = storagePathFromUrl(ref.image_url);
+    if (path) await supabaseClient.storage.from('products').remove([path]);
   }
 
-  const { error } = await supabaseClient.from('testimonials').delete().eq('id', ref.id);
-  if (error) {
-    setRefsStatus(referencesErrorText(error), true);
-    return;
-  }
-  const path = storagePathFromUrl(ref.image_url);
-  if (path) await supabaseClient.storage.from('products').remove([path]);
-  setRefsStatus('');
   showToast('Referencia eliminada');
   await loadReferencesAdmin();
+}
+
+function isStoryOpen() {
+  const viewer = document.getElementById('story-viewer');
+  return !!viewer && !viewer.hidden && !viewer.classList.contains('closing');
+}
+
+function commitStoryCaption() {
+  const ref = adminReferences[storyIndex];
+  const input = document.getElementById('story-caption');
+  if (ref && input) saveReferenceCaption(ref, input.value.trim());
+}
+
+function showStory(index) {
+  const total = adminReferences.length;
+  if (!total) return;
+  storyIndex = Math.max(0, Math.min(index, total - 1));
+  const ref = adminReferences[storyIndex];
+
+  const img = document.getElementById('story-img');
+  if (img.getAttribute('src') !== ref.image_url) {
+    img.style.animation = 'none';
+    void img.offsetWidth;
+    img.style.animation = '';
+    img.src = ref.image_url;
+  }
+  img.alt = ref.caption || `Referencia ${storyIndex + 1}`;
+
+  document.getElementById('story-pos').textContent = `${storyIndex + 1} de ${total} · así aparece en tu tienda`;
+  document.getElementById('story-caption').value = ref.caption || '';
+  document.getElementById('story-caption-preview').textContent = ref.caption || '';
+
+  const bars = document.getElementById('story-bars');
+  bars.innerHTML = '';
+  for (let i = 0; i < total; i += 1) {
+    const bar = document.createElement('span');
+    if (i < storyIndex) bar.className = 'done';
+    if (i === storyIndex) bar.className = 'current';
+    bars.appendChild(bar);
+  }
+
+  document.querySelector('#story-viewer .story-tap.prev').hidden = storyIndex === 0;
+  document.querySelector('#story-viewer .story-tap.next').hidden = storyIndex === total - 1;
+  document.getElementById('story-move-left').disabled = storyIndex === 0;
+  document.getElementById('story-move-right').disabled = storyIndex === total - 1;
+
+  [storyIndex - 1, storyIndex + 1].forEach((i) => {
+    if (adminReferences[i]) new Image().src = adminReferences[i].image_url;
+  });
+}
+
+function openStory(index) {
+  const viewer = document.getElementById('story-viewer');
+  storyReturnFocus = document.activeElement;
+  viewer.classList.remove('closing');
+  viewer.hidden = false;
+  storyPrevOverflow = document.body.style.overflow;
+  document.body.style.overflow = 'hidden';
+  showStory(index);
+  document.getElementById('story-close').focus({ preventScroll: true });
+}
+
+function stepStory(delta) {
+  if (!isStoryOpen()) return;
+  const target = storyIndex + delta;
+  if (target < 0 || target >= adminReferences.length) return;
+  commitStoryCaption();
+  showStory(target);
+}
+
+function closeStory() {
+  const viewer = document.getElementById('story-viewer');
+  if (!isStoryOpen()) return;
+  commitStoryCaption();
+
+  const finish = () => {
+    viewer.hidden = true;
+    viewer.classList.remove('closing');
+    document.body.style.overflow = storyPrevOverflow;
+    storyIndex = -1;
+    if (storyReturnFocus && storyReturnFocus.isConnected && storyReturnFocus.focus) storyReturnFocus.focus({ preventScroll: true });
+    storyReturnFocus = null;
+  };
+
+  if (prefersReducedMotion()) {
+    finish();
+    return;
+  }
+  viewer.classList.add('closing');
+  setTimeout(finish, 180);
+}
+
+function setupStoryViewer() {
+  const viewer = document.getElementById('story-viewer');
+  const media = document.getElementById('story-media');
+  const input = document.getElementById('story-caption');
+
+  document.getElementById('story-close').addEventListener('click', closeStory);
+  viewer.querySelector('.story-tap.prev').addEventListener('click', () => stepStory(-1));
+  viewer.querySelector('.story-tap.next').addEventListener('click', () => stepStory(1));
+  viewer.addEventListener('click', (e) => {
+    if (e.target === viewer) closeStory();
+  });
+
+  input.addEventListener('input', () => {
+    document.getElementById('story-caption-preview').textContent = input.value.trim();
+  });
+  input.addEventListener('change', commitStoryCaption);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      input.blur();
+    }
+  });
+
+  document.getElementById('story-move-left').addEventListener('click', async () => {
+    commitStoryCaption();
+    const from = storyIndex;
+    if (await moveReference(from, -1) && isStoryOpen()) showStory(from - 1);
+  });
+
+  document.getElementById('story-move-right').addEventListener('click', async () => {
+    commitStoryCaption();
+    const from = storyIndex;
+    if (await moveReference(from, 1) && isStoryOpen()) showStory(from + 1);
+  });
+
+  document.getElementById('story-delete').addEventListener('click', () => {
+    const ref = adminReferences[storyIndex];
+    if (ref) deleteReference(ref);
+  });
+
+  let startX = null;
+  let startY = null;
+  media.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+  media.addEventListener('touchend', (e) => {
+    if (startX === null) return;
+    const dx = e.changedTouches[0].clientX - startX;
+    const dy = e.changedTouches[0].clientY - startY;
+    startX = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      e.preventDefault();
+      stepStory(dx < 0 ? 1 : -1);
+    } else if (dy > 90 && Math.abs(dy) > Math.abs(dx) * 1.5) {
+      e.preventDefault();
+      closeStory();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!isStoryOpen()) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      closeStory();
+      return;
+    }
+    if (document.activeElement === input) return;
+    if (e.key === 'ArrowLeft') stepStory(-1);
+    else if (e.key === 'ArrowRight') stepStory(1);
+  });
 }
