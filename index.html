@@ -1593,6 +1593,36 @@
     letter-spacing:0.04em;
   }
 
+  .badge-best{
+    position:absolute;
+    bottom:8px;
+    left:8px;
+    display:inline-flex;
+    align-items:center;
+    gap:5px;
+    background:linear-gradient(135deg, #e8d3a3, #c9a876);
+    color:#15130d;
+    font-size:0.62rem;
+    font-weight:800;
+    letter-spacing:0.05em;
+    text-transform:uppercase;
+    padding:4px 9px;
+    border-radius:999px;
+    box-shadow:0 4px 14px rgba(201,168,118,0.35);
+    animation:bestGlow 2.6s ease-in-out infinite;
+  }
+
+  .product-card.is-best-deal{border-color:rgba(201,168,118,0.55);}
+
+  @keyframes bestGlow{
+    0%, 100%{box-shadow:0 4px 14px rgba(201,168,118,0.25);}
+    50%{box-shadow:0 4px 22px rgba(201,168,118,0.6);}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .badge-best{animation:none;}
+  }
+
   .product-hint{
     display:block;
     margin-top:4px;

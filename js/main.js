@@ -344,12 +344,41 @@ function toggleQuickItem(item) {
   }, 120);
 }
 
+function discountPercent(product) {
+  if (!hasSalePrice(product)) return 0;
+  return 1 - Number(product.price) / Number(product.compare_at_price);
+}
+
+function createdTime(product) {
+  const t = product.created_at ? new Date(product.created_at).getTime() : NaN;
+  return Number.isFinite(t) ? t : 0;
+}
+
+function orderFeatured(products) {
+  const byNewest = products.slice().sort((a, b) => createdTime(b) - createdTime(a) || (a.sort_order || 0) - (b.sort_order || 0));
+
+  let best = null;
+  products.forEach((p) => {
+    if (isSoldOut(p) || discountPercent(p) <= 0) return;
+    if (!best) {
+      best = p;
+      return;
+    }
+    const diff = discountPercent(p) - discountPercent(best);
+    const savedP = Number(p.compare_at_price) - Number(p.price);
+    const savedBest = Number(best.compare_at_price) - Number(best.price);
+    if (diff > 0.0001 || (Math.abs(diff) <= 0.0001 && (savedP > savedBest || (savedP === savedBest && createdTime(p) > createdTime(best))))) best = p;
+  });
+
+  const rest = byNewest.filter((p) => p !== best && !isSoldOut(p)).concat(byNewest.filter((p) => p !== best && isSoldOut(p)));
+  return { best, list: (best ? [best] : []).concat(rest).slice(0, FEATURED_LIMIT) };
+}
+
 function renderFeatured(products) {
   const section = document.getElementById('destacados');
   const track = document.getElementById('featured-track');
 
-  const featured = products.filter((p) => p.featured);
-  const real = (featured.length ? featured : products).slice(0, FEATURED_LIMIT);
+  const { best, list: real } = orderFeatured(products);
   const examples = buildExampleProducts({ id: 'destacados', name: 'Producto' }).slice(0, Math.max(0, EXAMPLE_SLOTS - real.length));
   const items = real.concat(examples);
 
@@ -357,7 +386,20 @@ function renderFeatured(products) {
   if (divider) divider.hidden = false;
 
   track.innerHTML = '';
-  items.forEach((p) => track.appendChild(buildProductCard(p, p.sample ? '' : categoryNameForId(p.category_id))));
+  items.forEach((p) => {
+    const card = buildProductCard(p, p.sample ? '' : categoryNameForId(p.category_id));
+    if (best && p === best) {
+      card.classList.add('is-best-deal');
+      const media = card.querySelector('.product-img');
+      const newBadge = media.querySelector('.badge-new');
+      if (newBadge) newBadge.remove();
+      const badge = document.createElement('span');
+      badge.className = 'badge-best';
+      badge.textContent = 'Mejor descuento';
+      media.appendChild(badge);
+    }
+    track.appendChild(card);
+  });
   section.hidden = false;
   track.scrollLeft = 0;
   updateFeaturedControls();
