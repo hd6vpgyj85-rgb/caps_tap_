@@ -307,6 +307,95 @@
     .legal-section > h2{font-size:2.1rem;}
     .legal-tabs{top:63px;}
   }
+
+  ::selection{background:rgba(201,168,118,0.85); color:#15130d;}
+
+  a:focus-visible, button:focus-visible{outline:2px solid var(--gold); outline-offset:3px;}
+
+  body{animation:pageIn .55s ease both;}
+
+  @keyframes pageIn{from{opacity:0;} to{opacity:1;}}
+
+  .legal-hero > *{animation:rise .8s cubic-bezier(.2,.7,.2,1) backwards;}
+
+  .legal-hero > *:nth-child(2){animation-delay:.1s;}
+
+  .legal-hero > *:nth-child(3){animation-delay:.2s;}
+
+  .legal-hero h1::after{
+    content:'';
+    display:block;
+    width:52px;
+    height:2px;
+    margin:14px auto 0;
+    border-radius:2px;
+    background:linear-gradient(90deg, transparent, var(--gold), transparent);
+    transform:scaleX(0);
+    animation:drawLine 1s cubic-bezier(.2,.8,.2,1) .5s forwards;
+  }
+
+  @keyframes rise{from{opacity:0; transform:translateY(16px);}}
+
+  @keyframes drawLine{to{transform:scaleX(1);}}
+
+  .js .reveal{opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease;}
+
+  .js .reveal.in{opacity:1; transform:none;}
+
+  .summary-item{transition:border-color .25s ease, transform .25s ease, box-shadow .25s ease;}
+
+  .summary-item svg{transition:transform .45s cubic-bezier(.3,1.6,.5,1);}
+
+  @media (hover:hover){
+    .summary-item:hover{border-color:rgba(201,168,118,0.55); transform:translateY(-3px); box-shadow:0 14px 30px rgba(0,0,0,0.35);}
+    .summary-item:hover svg{transform:scale(1.15) rotate(-6deg);}
+    .storage-item:hover{border-color:rgba(201,168,118,0.45);}
+  }
+
+  .storage-item{transition:border-color .25s ease;}
+
+  .block h3 .num{transition:color .3s ease, text-shadow .3s ease;}
+
+  .block.in h3 .num{text-shadow:0 0 12px rgba(201,168,118,0.6);}
+
+  .legal-tabs a{position:relative; overflow:hidden;}
+
+  .scroll-progress{
+    position:absolute;
+    left:0;
+    right:0;
+    bottom:-1px;
+    height:2px;
+    background:linear-gradient(90deg, #8a6d3f, var(--gold), var(--gold-light));
+    box-shadow:0 0 10px rgba(201,168,118,0.55);
+    transform-origin:left center;
+    transform:scaleX(0);
+    pointer-events:none;
+  }
+
+  .footer-love{display:flex; align-items:center; justify-content:center; gap:6px; margin-top:8px; font-size:0.8rem; opacity:.75;}
+
+  .love-heart{display:inline-flex; width:26px; height:26px; align-items:center; justify-content:center; padding:0; border:none; background:none; color:#e0575a; cursor:pointer;}
+
+  .love-heart svg{width:15px; height:15px; fill:currentColor; animation:heartBeat 1.6s ease-in-out infinite; filter:drop-shadow(0 0 6px rgba(224,87,90,0.45));}
+
+  @keyframes heartBeat{0%, 40%, 100%{transform:scale(1);} 10%{transform:scale(1.22);} 20%{transform:scale(.96);} 30%{transform:scale(1.14);}}
+
+  .float-heart{position:fixed; z-index:400; width:var(--s, 16px); height:var(--s, 16px); color:var(--c, #e0575a); pointer-events:none; animation:floatHeart var(--d, 1.4s) cubic-bezier(.2,.7,.3,1) forwards;}
+
+  .float-heart svg{width:100%; height:100%; fill:currentColor;}
+
+  @keyframes floatHeart{
+    0%{transform:translate(-50%, -50%) scale(.3); opacity:0;}
+    15%{opacity:1;}
+    100%{transform:translate(calc(-50% + var(--dx, 0px)), calc(-50% - var(--dy, 120px))) scale(1) rotate(var(--r, 0deg)); opacity:0;}
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    body, .legal-hero > *, .legal-hero h1::after, .love-heart svg{animation:none !important;}
+    .legal-hero h1::after{transform:none;}
+    .js .reveal{opacity:1; transform:none; transition:none;}
+  }
 </style>
 </head>
 <body>
@@ -525,10 +614,56 @@
     <a href="https://www.instagram.com/caps_tap_/" target="_blank" rel="noopener">Instagram</a>
   </nav>
   <p>&copy; <span id="footer-year">2026</span> Caps Tap. Tapachula, Chiapas, México.</p>
+  <p class="footer-love">Hecho con <button type="button" class="love-heart" aria-label="Enviar amor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21l-1.4-1.3C5.4 15 2 12 2 8.3 2 5.3 4.4 3 7.4 3c1.7 0 3.4.8 4.6 2.1C13.2 3.8 14.9 3 16.6 3 19.6 3 22 5.3 22 8.3c0 3.7-3.4 6.7-8.6 11.4z"/></svg></button> en Tapachula, Chiapas</p>
 </footer>
 
 <script>
+  document.documentElement.classList.add('js');
   document.getElementById('footer-year').textContent = new Date().getFullYear();
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const revealItems = document.querySelectorAll('.summary-item, .block, .storage-item, .legal-section > h2, .legal-section > .lead');
+  if ('IntersectionObserver' in window && !reducedMotion) {
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.filter((entry) => entry.isIntersecting).forEach((entry, i) => {
+        entry.target.style.transitionDelay = `${Math.min(i, 6) * 70}ms`;
+        entry.target.classList.add('in');
+        revealObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.12 });
+    revealItems.forEach((el) => {
+      el.classList.add('reveal');
+      revealObserver.observe(el);
+    });
+  }
+
+  const progress = document.createElement('span');
+  progress.className = 'scroll-progress';
+  progress.setAttribute('aria-hidden', 'true');
+  document.querySelector('.site-header').appendChild(progress);
+
+  const heartSvg = document.querySelector('.love-heart').innerHTML;
+  document.querySelector('.love-heart').addEventListener('click', (e) => {
+    if (reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const palette = ['#e0575a', '#f08a8c', '#e8d3a3', '#c9a876'];
+    for (let i = 0; i < 10; i += 1) {
+      const heart = document.createElement('span');
+      heart.className = 'float-heart';
+      heart.innerHTML = heartSvg;
+      heart.style.left = `${rect.left + rect.width / 2}px`;
+      heart.style.top = `${rect.top + rect.height / 2}px`;
+      heart.style.setProperty('--s', `${10 + Math.random() * 12}px`);
+      heart.style.setProperty('--dx', `${Math.random() * 140 - 70}px`);
+      heart.style.setProperty('--dy', `${80 + Math.random() * 90}px`);
+      heart.style.setProperty('--r', `${Math.random() * 70 - 35}deg`);
+      heart.style.setProperty('--d', `${1.1 + Math.random() * 0.7}s`);
+      heart.style.setProperty('--c', palette[i % palette.length]);
+      heart.style.animationDelay = `${i * 45}ms`;
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 2300);
+    }
+  });
 
   const tabs = document.querySelectorAll('.legal-tabs a');
   const sections = ['privacidad', 'cookies'].map((id) => document.getElementById(id));
@@ -538,6 +673,8 @@
   }
 
   function updateActiveTab() {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = `scaleX(${max > 0 ? Math.min(1, window.scrollY / max) : 0})`;
     const offset = 160;
     let current = 'privacidad';
     sections.forEach((section) => {
