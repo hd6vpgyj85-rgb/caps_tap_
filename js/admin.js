@@ -84,6 +84,7 @@ async function showDashboard(email) {
   loadHeroSettings();
   loadReferencesAdmin();
   await loadProducts();
+  autoOptimizeImages();
 }
 
 function setGreeting() {
@@ -2130,6 +2131,9 @@ function setupStoryViewer() {
 
 /* ---------- OPTIMIZAR FOTOS ---------- */
 
+const OPTIMIZE_SESSION_KEY = 'caps_tap_fotos_revisadas';
+let optimizeRunning = false;
+
 function formatBytes(bytes) {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -2142,103 +2146,209 @@ function setOptimizeStatus(text, isError) {
   el.classList.toggle('error', !!isError);
 }
 
-async function optimizeExistingImages() {
-  const btn = document.getElementById('optimize-images-btn');
-  if (DEMO_MODE) {
-    setOptimizeStatus('En modo demo no hay fotos en Supabase que optimizar.');
-    return;
+function isOptimizableUrl(url) {
+  const path = storagePathFromUrl(url);
+  return !!path && !path.startsWith('optimized/');
+}
+
+async function remoteSize(url) {
+  try {
+    const res = await fetch(url, { method: 'HEAD', cache: 'no-store' });
+    if (!res.ok) return null;
+    const size = Number(res.headers.get('content-length'));
+    return Number.isFinite(size) && size > 0 ? size : null;
+  } catch (e) {
+    return null;
   }
-  if (!confirm('Se van a revisar todas las fotos de tus productos y se reemplazarán las pesadas por una versión ligera. Se ven igual en la tienda. ¿Continuar?')) return;
+}
 
-  btn.disabled = true;
-  setOptimizeStatus('Revisando fotos...');
+async function shrinkStorageImage(url, maxSide) {
+  const headSize = await remoteSize(url);
+  if (headSize !== null && headSize <= OPTIMIZE_MIN_BYTES) return null;
+  const res = await fetch(url, { cache: 'no-store' });
+  if (!res.ok) throw new Error(String(res.status));
+  const original = await res.blob();
+  if (original.size <= OPTIMIZE_MIN_BYTES) return null;
+  const objectUrl = URL.createObjectURL(original);
+  let blob;
+  try {
+    const img = await loadImageElement(objectUrl, false);
+    blob = await compressImage(img, maxSide, PRODUCT_IMAGE_QUALITY);
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+  if (blob.size > original.size * 0.8) return null;
+  const path = `optimized/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { error } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
+  if (error) throw error;
+  return {
+    url: supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl,
+    before: original.size,
+    after: blob.size,
+  };
+}
 
+function heroUrlsFromValue(value) {
+  if (!value || typeof value !== 'object') return [];
+  if (value.desktop || value.mobile) {
+    return ['desktop', 'mobile'].map((d) => value[d] && value[d].image_url).filter(Boolean);
+  }
+  return value.image_url ? [value.image_url] : [];
+}
+
+function swapHeroValue(value, swap) {
+  if (value.desktop || value.mobile) {
+    const next = { ...value };
+    ['desktop', 'mobile'].forEach((d) => {
+      if (next[d] && next[d].image_url) next[d] = { ...next[d], image_url: swap(next[d].image_url) };
+    });
+    return next;
+  }
+  return { ...value, image_url: swap(value.image_url) };
+}
+
+async function readHeroValue() {
+  const { data, error } = await supabaseClient.from('site_settings').select('value').eq('key', 'hero').limit(1);
+  if (error) return null;
+  const row = Array.isArray(data) ? data[0] : data;
+  return row && row.value ? row.value : null;
+}
+
+async function runImageOptimization(onProgress) {
   const { data: products, error } = await supabaseClient.from('products').select('id, images, image_url');
-  if (error) {
-    btn.disabled = false;
-    setOptimizeStatus('No pude leer los productos: ' + friendlyDbError(error), true);
-    return;
-  }
+  if (error) throw error;
 
-  const urls = [...new Set((products || []).flatMap((p) => getProductImages(p)).filter((u) => storagePathFromUrl(u)))];
+  const heroValue = await readHeroValue();
+  const productUrls = (products || []).flatMap((p) => getProductImages(p)).filter(isOptimizableUrl);
+  const heroUrls = heroUrlsFromValue(heroValue).filter(isOptimizableUrl);
+  const jobs = [
+    ...[...new Set(productUrls)].map((url) => ({ url, max: PRODUCT_IMAGE_MAX })),
+    ...[...new Set(heroUrls)].filter((u) => !productUrls.includes(u)).map((url) => ({ url, max: HERO_IMAGE_MAX })),
+  ];
+
   const replacements = new Map();
-  let before = 0;
-  let after = 0;
-  let failed = 0;
+  const result = { count: 0, before: 0, after: 0, failed: 0, checked: jobs.length };
 
-  for (const [index, url] of urls.entries()) {
-    setOptimizeStatus(`Revisando foto ${index + 1} de ${urls.length}...`);
+  for (const [index, job] of jobs.entries()) {
+    if (onProgress) onProgress(index + 1, jobs.length);
     try {
-      const res = await fetch(url, { cache: 'no-store' });
-      if (!res.ok) throw new Error(String(res.status));
-      const original = await res.blob();
-      if (original.size <= OPTIMIZE_MIN_BYTES) continue;
-      const objectUrl = URL.createObjectURL(original);
-      let blob;
-      try {
-        const img = await loadImageElement(objectUrl, false);
-        blob = await compressImage(img, PRODUCT_IMAGE_MAX, PRODUCT_IMAGE_QUALITY);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
-      if (blob.size > original.size * 0.8) continue;
-      const path = `optimized/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const { error: upErr } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
-      if (upErr) throw upErr;
-      replacements.set(url, supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl);
-      before += original.size;
-      after += blob.size;
+      const done = await shrinkStorageImage(job.url, job.max);
+      if (!done) continue;
+      replacements.set(job.url, done.url);
+      result.before += done.before;
+      result.after += done.after;
     } catch (e) {
-      failed += 1;
+      result.failed += 1;
     }
   }
 
-  if (replacements.size === 0) {
-    btn.disabled = false;
-    setOptimizeStatus(failed
-      ? `No pude revisar ${failed} foto${failed === 1 ? '' : 's'}. Intenta de nuevo más tarde.`
-      : 'Tus fotos ya están ligeras. No hubo nada que optimizar.', failed > 0);
-    return;
-  }
+  if (replacements.size === 0) return result;
 
-  setOptimizeStatus('Guardando cambios...');
   const swap = (u) => replacements.get(u) || u;
-  const oldPaths = [];
+  const replacedOk = new Set();
   let updateFailed = 0;
 
   for (const p of products) {
-    const images = Array.isArray(p.images) ? p.images : [];
-    const touched = images.some((u) => replacements.has(u)) || replacements.has(p.image_url);
-    if (!touched) continue;
+    if (!getProductImages(p).some((u) => replacements.has(u))) continue;
+    const { data: fresh, error: freshErr } = await supabaseClient.from('products').select('images, image_url').eq('id', p.id).limit(1);
+    const row = !freshErr && Array.isArray(fresh) ? fresh[0] : null;
+    if (!row) {
+      updateFailed += 1;
+      continue;
+    }
+    const images = Array.isArray(row.images) ? row.images : [];
     const payload = { images: images.map(swap) };
-    if (p.image_url) payload.image_url = swap(p.image_url);
+    if (row.image_url) payload.image_url = swap(row.image_url);
     const { error: updErr } = await supabaseClient.from('products').update(payload).eq('id', p.id);
     if (updErr) {
       updateFailed += 1;
       continue;
     }
-    images.concat(p.image_url || []).forEach((u) => {
-      if (replacements.has(u)) oldPaths.push(storagePathFromUrl(u));
+    images.concat(row.image_url ? [row.image_url] : []).forEach((u) => {
+      if (replacements.has(u)) replacedOk.add(u);
     });
   }
 
-  const unusedOld = [...new Set(oldPaths)].filter((path) => {
-    const stillUsed = products.some((p) => getProductImages(p).some((u) => storagePathFromUrl(u) === path && !replacements.has(u)));
-    return !stillUsed;
-  });
-  if (unusedOld.length && updateFailed === 0) {
-    await supabaseClient.storage.from('products').remove(unusedOld);
+  if (heroUrls.some((u) => replacements.has(u))) {
+    const freshHero = await readHeroValue();
+    if (freshHero) {
+      const { error: heroErr } = await supabaseClient
+        .from('site_settings')
+        .upsert({ key: 'hero', value: swapHeroValue(freshHero, swap), updated_at: new Date().toISOString() }, { onConflict: 'key' });
+      if (heroErr) updateFailed += 1;
+      else heroUrlsFromValue(freshHero).forEach((u) => { if (replacements.has(u)) replacedOk.add(u); });
+    }
   }
 
-  btn.disabled = false;
-  const saved = before - after;
-  const extra = failed + updateFailed ? ` (${failed + updateFailed} no se pudieron cambiar)` : '';
-  setOptimizeStatus(`Listo: ${replacements.size} foto${replacements.size === 1 ? '' : 's'} pasaron de ${formatBytes(before)} a ${formatBytes(after)}. Ahorraste ${formatBytes(saved)}${extra}.`);
-  showToast('Fotos optimizadas');
-  if (typeof loadProducts === 'function') loadProducts();
+  currentProductImages = currentProductImages.map(swap);
+  if (document.getElementById('image-list')) renderImageList();
+  Object.values(heroSlots).forEach((slot) => {
+    if (slot && slot.config && replacements.has(slot.config.image_url)) {
+      slot.config = { ...slot.config, image_url: swap(slot.config.image_url) };
+    }
+  });
+
+  if (updateFailed === 0 && replacedOk.size) {
+    const oldPaths = [...replacedOk].map(storagePathFromUrl).filter(Boolean);
+    await supabaseClient.storage.from('products').remove(oldPaths);
+  }
+
+  result.count = replacedOk.size;
+  result.failed += updateFailed;
+  return result;
+}
+
+function optimizeSummary(r) {
+  const extra = r.failed ? ` (${r.failed} no se pudieron cambiar)` : '';
+  return `Listo: ${r.count} foto${r.count === 1 ? '' : 's'} pasaron de ${formatBytes(r.before)} a ${formatBytes(r.after)}. Ahorraste ${formatBytes(r.before - r.after)}${extra}.`;
+}
+
+async function optimizeImages(silent) {
+  if (optimizeRunning) return;
+  const btn = document.getElementById('optimize-images-btn');
+  if (DEMO_MODE) {
+    if (!silent) setOptimizeStatus('En modo demo no hay fotos en Supabase que optimizar.');
+    return;
+  }
+
+  optimizeRunning = true;
+  if (btn) btn.disabled = true;
+  setOptimizeStatus(silent ? 'Revisando tus fotos en segundo plano...' : 'Revisando fotos...');
+
+  try {
+    const r = await runImageOptimization((i, total) => {
+      setOptimizeStatus(`${silent ? 'Optimizando en segundo plano' : 'Revisando'}: foto ${i} de ${total}...`);
+    });
+    try { sessionStorage.setItem(OPTIMIZE_SESSION_KEY, '1'); } catch (e) {}
+    if (r.count > 0) {
+      setOptimizeStatus(optimizeSummary(r));
+      showToast(`Fotos optimizadas: ahorraste ${formatBytes(r.before - r.after)}`);
+      loadProducts();
+    } else if (r.failed) {
+      setOptimizeStatus(`No pude revisar ${r.failed} foto${r.failed === 1 ? '' : 's'}. Se intentará de nuevo la próxima vez que entres.`, true);
+      try { sessionStorage.removeItem(OPTIMIZE_SESSION_KEY); } catch (e) {}
+    } else {
+      setOptimizeStatus(silent ? 'Tus fotos ya están ligeras.' : 'Tus fotos ya están ligeras. No hubo nada que optimizar.');
+    }
+  } catch (err) {
+    setOptimizeStatus(silent
+      ? 'Supabase todavía no responde. Las fotos se optimizarán solas la próxima vez que entres.'
+      : 'No pude optimizar ahora: ' + friendlyDbError(err), true);
+  } finally {
+    optimizeRunning = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+function autoOptimizeImages() {
+  if (DEMO_MODE) return;
+  try {
+    if (sessionStorage.getItem(OPTIMIZE_SESSION_KEY)) return;
+  } catch (e) {}
+  setTimeout(() => optimizeImages(true), 1500);
 }
 
 function setupImageOptimizer() {
   const btn = document.getElementById('optimize-images-btn');
-  if (btn) btn.addEventListener('click', optimizeExistingImages);
+  if (btn) btn.addEventListener('click', () => optimizeImages(false));
 }
