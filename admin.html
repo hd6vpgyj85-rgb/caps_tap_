@@ -776,6 +776,14 @@
   .panel-sub{color:var(--text-muted); margin:-12px 0 22px; font-size:0.95rem;}
 
   .quick-actions{display:flex; flex-wrap:wrap; gap:10px; margin-top:22px;}
+  .optimize-card{margin-top:22px; padding:18px; border:1px solid var(--border); border-radius:var(--radius); background:var(--card); display:flex; flex-direction:column; gap:14px;}
+  .optimize-text strong{display:block; color:var(--gold); font-size:15px; margin-bottom:6px;}
+  .optimize-text p{margin:0; font-size:13px; line-height:1.55; color:var(--text-muted);}
+  .optimize-status:empty{display:none;}
+  .optimize-status{margin-top:10px !important; color:var(--text) !important;}
+  .optimize-status.error{color:var(--danger) !important;}
+  #optimize-images-btn{align-self:flex-start;}
+  @media (min-width:720px){.optimize-card{flex-direction:row; align-items:center; justify-content:space-between;} #optimize-images-btn{align-self:center; flex-shrink:0;}}
 
   .panel-tip{
     margin-top:18px;
@@ -1852,6 +1860,14 @@
         <a class="btn" href="index.html" target="_blank" rel="noopener">Ver mi tienda</a>
       </div>
       <p id="panel-tip" class="panel-tip"></p>
+      <div class="optimize-card">
+        <div class="optimize-text">
+          <strong>Fotos ligeras</strong>
+          <p>Reduce el peso de las fotos que ya subiste para que la tienda cargue más rápido y no se agote el plan de Supabase. Se ven igual.</p>
+          <p id="optimize-status" class="optimize-status" aria-live="polite"></p>
+        </div>
+        <button type="button" class="btn" id="optimize-images-btn">Optimizar fotos</button>
+      </div>
     </section>
 
     <section id="tab-productos" class="admin-tab">

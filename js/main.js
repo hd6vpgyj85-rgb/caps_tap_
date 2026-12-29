@@ -302,12 +302,14 @@ function renderQuickCategories(products) {
     card.addEventListener('click', () => toggleQuickItem(item));
 
     if (cover) {
-      const probe = new Image();
-      probe.onload = () => {
-        bg.style.backgroundImage = `url('${cover}')`;
-        bg.classList.add('loaded');
-      };
-      probe.src = cover;
+      whenNearViewport(card, () => {
+        const probe = new Image();
+        probe.onload = () => {
+          bg.style.backgroundImage = `url('${cover}')`;
+          bg.classList.add('loaded');
+        };
+        probe.src = cover;
+      });
     }
 
     panel.inert = openId !== cat.id;

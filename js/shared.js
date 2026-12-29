@@ -11,6 +11,27 @@ function formatMoney(amount) {
   return `$${Number(amount).toFixed(2)} MXN`;
 }
 
+const lazyImageObserver = 'IntersectionObserver' in window
+  ? new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      lazyImageObserver.unobserve(entry.target);
+      const load = entry.target.lazyLoad;
+      entry.target.lazyLoad = null;
+      if (load) load();
+    });
+  }, { rootMargin: '300px 300px' })
+  : null;
+
+function whenNearViewport(el, load) {
+  if (!lazyImageObserver || !el) {
+    load();
+    return;
+  }
+  el.lazyLoad = load;
+  lazyImageObserver.observe(el);
+}
+
 function getProductImages(product) {
   if (Array.isArray(product.images) && product.images.length > 0) return product.images;
   if (product.image_url) return [product.image_url];
@@ -523,13 +544,15 @@ function buildProductCard(product, categoryName) {
 
   if (cover) {
     const bg = card.querySelector('.product-img-bg');
-    const probe = new Image();
-    probe.onload = () => {
-      bg.style.backgroundImage = `url('${cover}')`;
-      bg.classList.add('loaded');
-    };
-    probe.onerror = () => card.querySelector('.product-img').classList.add('no-image');
-    probe.src = cover;
+    whenNearViewport(card, () => {
+      const probe = new Image();
+      probe.onload = () => {
+        bg.style.backgroundImage = `url('${cover}')`;
+        bg.classList.add('loaded');
+      };
+      probe.onerror = () => card.querySelector('.product-img').classList.add('no-image');
+      probe.src = cover;
+    });
   }
 
   card.tabIndex = 0;

@@ -12,6 +12,11 @@ const CATEGORY_IMAGE_W = 1500;
 const CATEGORY_IMAGE_H = 600;
 const CATEGORY_ORIGINAL_MAX = 2400;
 const CATEGORY_ZOOM_MAX = 3;
+const STORAGE_CACHE = '31536000';
+const PRODUCT_IMAGE_MAX = 1400;
+const PRODUCT_IMAGE_QUALITY = 0.82;
+const HERO_IMAGE_MAX = 2000;
+const OPTIMIZE_MIN_BYTES = 350 * 1024;
 let editingProductId = null;
 
 let demoCategories = [];
@@ -31,6 +36,7 @@ async function init() {
   setupCategoryForm();
   setupHeroEditor();
   setupReferencesAdmin();
+  setupImageOptimizer();
   setupProductForm();
   setupImagePicker();
   setupProductToolbar();
@@ -287,7 +293,7 @@ function setupCategoryForm() {
 
           if (categoryImage.originalBlob) {
             const originalPath = `categories/originals/${stamp}.jpg`;
-            const { error: origErr } = await supabaseClient.storage.from('products').upload(originalPath, categoryImage.originalBlob, { contentType: 'image/jpeg' });
+            const { error: origErr } = await supabaseClient.storage.from('products').upload(originalPath, categoryImage.originalBlob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
             if (origErr) {
               showStatus(statusEl, 'No se pudo subir la imagen: ' + friendlyDbError(origErr), true);
               return;
@@ -297,7 +303,7 @@ function setupCategoryForm() {
           }
 
           const path = `categories/${stamp}.jpg`;
-          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
+          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
           if (upErr) {
             showStatus(statusEl, 'No se pudo subir la imagen: ' + friendlyDbError(upErr), true);
             return;
@@ -589,6 +595,33 @@ function compressOriginal(img) {
   return canvasToBlob(canvas, 0.9);
 }
 
+function compressImage(img, maxSide, quality) {
+  const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(img.naturalWidth * scale);
+  canvas.height = Math.round(img.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvasToBlob(canvas, quality);
+}
+
+async function compressProductFile(file) {
+  if (file.type === 'image/png' && file.size <= OPTIMIZE_MIN_BYTES) return null;
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await loadImageElement(url, false);
+    const blob = await compressImage(img, PRODUCT_IMAGE_MAX, PRODUCT_IMAGE_QUALITY);
+    return blob.size < file.size ? blob : null;
+  } catch (e) {
+    return null;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 function renderCategoryBlob() {
   const img = categoryImage.img;
   const r = categoryCropRect(img, categoryCrop);
@@ -789,8 +822,13 @@ async function uploadPendingImages(onProgress) {
   const urls = [];
   for (const [index, file] of pendingImageFiles.entries()) {
     if (onProgress) onProgress(index + 1, pendingImageFiles.length);
-    const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name.replace(/\s+/g, '_')}`;
-    const { error } = await supabaseClient.storage.from('products').upload(path, file);
+    const stamp = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const blob = await compressProductFile(file);
+    const path = blob ? `${stamp}.jpg` : `${stamp}-${file.name.replace(/[^\w.-]+/g, '_')}`;
+    const { error } = await supabaseClient.storage.from('products').upload(path, blob || file, {
+      contentType: blob ? 'image/jpeg' : (file.type || undefined),
+      cacheControl: STORAGE_CACHE,
+    });
     if (error) throw error;
     const { data } = supabaseClient.storage.from('products').getPublicUrl(path);
     urls.push(data.publicUrl);
@@ -1527,7 +1565,7 @@ function setupHeroEditor() {
     try {
       const url = URL.createObjectURL(file);
       const img = await loadImageElement(url, false);
-      const blob = await compressOriginal(img);
+      const blob = await compressImage(img, HERO_IMAGE_MAX, PRODUCT_IMAGE_QUALITY);
       const ok = await setHeroImage(url, { ...heroConfig, image_url: url, x: 50, y: 50, zoom: 1 }, blob);
       if (!ok) return;
       heroChanged = true;
@@ -1580,7 +1618,7 @@ async function saveHeroSettings() {
         } else {
           showStatus(statusEl, 'Subiendo foto...', false);
           const path = `hero/${device}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, slot.pendingBlob, { contentType: 'image/jpeg' });
+          const { error: upErr } = await supabaseClient.storage.from('products').upload(path, slot.pendingBlob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
           if (upErr) {
             showStatus(statusEl, 'No se pudo subir la foto: ' + friendlyDbError(upErr), true);
             return;
@@ -1811,7 +1849,7 @@ async function uploadReferences(files) {
     }
 
     const path = `references/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
-    const { error: upError } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg' });
+    const { error: upError } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
     if (upError) {
       fatal = upError;
       break;
@@ -2088,4 +2126,119 @@ function setupStoryViewer() {
     if (e.key === 'ArrowLeft') stepStory(-1);
     else if (e.key === 'ArrowRight') stepStory(1);
   });
+}
+
+/* ---------- OPTIMIZAR FOTOS ---------- */
+
+function formatBytes(bytes) {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function setOptimizeStatus(text, isError) {
+  const el = document.getElementById('optimize-status');
+  if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('error', !!isError);
+}
+
+async function optimizeExistingImages() {
+  const btn = document.getElementById('optimize-images-btn');
+  if (DEMO_MODE) {
+    setOptimizeStatus('En modo demo no hay fotos en Supabase que optimizar.');
+    return;
+  }
+  if (!confirm('Se van a revisar todas las fotos de tus productos y se reemplazarán las pesadas por una versión ligera. Se ven igual en la tienda. ¿Continuar?')) return;
+
+  btn.disabled = true;
+  setOptimizeStatus('Revisando fotos...');
+
+  const { data: products, error } = await supabaseClient.from('products').select('id, images, image_url');
+  if (error) {
+    btn.disabled = false;
+    setOptimizeStatus('No pude leer los productos: ' + friendlyDbError(error), true);
+    return;
+  }
+
+  const urls = [...new Set((products || []).flatMap((p) => getProductImages(p)).filter((u) => storagePathFromUrl(u)))];
+  const replacements = new Map();
+  let before = 0;
+  let after = 0;
+  let failed = 0;
+
+  for (const [index, url] of urls.entries()) {
+    setOptimizeStatus(`Revisando foto ${index + 1} de ${urls.length}...`);
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(String(res.status));
+      const original = await res.blob();
+      if (original.size <= OPTIMIZE_MIN_BYTES) continue;
+      const objectUrl = URL.createObjectURL(original);
+      let blob;
+      try {
+        const img = await loadImageElement(objectUrl, false);
+        blob = await compressImage(img, PRODUCT_IMAGE_MAX, PRODUCT_IMAGE_QUALITY);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+      if (blob.size > original.size * 0.8) continue;
+      const path = `optimized/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const { error: upErr } = await supabaseClient.storage.from('products').upload(path, blob, { contentType: 'image/jpeg', cacheControl: STORAGE_CACHE });
+      if (upErr) throw upErr;
+      replacements.set(url, supabaseClient.storage.from('products').getPublicUrl(path).data.publicUrl);
+      before += original.size;
+      after += blob.size;
+    } catch (e) {
+      failed += 1;
+    }
+  }
+
+  if (replacements.size === 0) {
+    btn.disabled = false;
+    setOptimizeStatus(failed
+      ? `No pude revisar ${failed} foto${failed === 1 ? '' : 's'}. Intenta de nuevo más tarde.`
+      : 'Tus fotos ya están ligeras. No hubo nada que optimizar.', failed > 0);
+    return;
+  }
+
+  setOptimizeStatus('Guardando cambios...');
+  const swap = (u) => replacements.get(u) || u;
+  const oldPaths = [];
+  let updateFailed = 0;
+
+  for (const p of products) {
+    const images = Array.isArray(p.images) ? p.images : [];
+    const touched = images.some((u) => replacements.has(u)) || replacements.has(p.image_url);
+    if (!touched) continue;
+    const payload = { images: images.map(swap) };
+    if (p.image_url) payload.image_url = swap(p.image_url);
+    const { error: updErr } = await supabaseClient.from('products').update(payload).eq('id', p.id);
+    if (updErr) {
+      updateFailed += 1;
+      continue;
+    }
+    images.concat(p.image_url || []).forEach((u) => {
+      if (replacements.has(u)) oldPaths.push(storagePathFromUrl(u));
+    });
+  }
+
+  const unusedOld = [...new Set(oldPaths)].filter((path) => {
+    const stillUsed = products.some((p) => getProductImages(p).some((u) => storagePathFromUrl(u) === path && !replacements.has(u)));
+    return !stillUsed;
+  });
+  if (unusedOld.length && updateFailed === 0) {
+    await supabaseClient.storage.from('products').remove(unusedOld);
+  }
+
+  btn.disabled = false;
+  const saved = before - after;
+  const extra = failed + updateFailed ? ` (${failed + updateFailed} no se pudieron cambiar)` : '';
+  setOptimizeStatus(`Listo: ${replacements.size} foto${replacements.size === 1 ? '' : 's'} pasaron de ${formatBytes(before)} a ${formatBytes(after)}. Ahorraste ${formatBytes(saved)}${extra}.`);
+  showToast('Fotos optimizadas');
+  if (typeof loadProducts === 'function') loadProducts();
+}
+
+function setupImageOptimizer() {
+  const btn = document.getElementById('optimize-images-btn');
+  if (btn) btn.addEventListener('click', optimizeExistingImages);
 }
