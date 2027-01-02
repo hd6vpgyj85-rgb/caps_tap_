@@ -1264,3 +1264,63 @@ function setupCookieNotice() {
 }
 
 document.addEventListener('DOMContentLoaded', setupCookieNotice);
+
+const VISIT_SEEN_KEY = 'caps_tap_fotos_vistas';
+const VISIT_STORAGE_MARKER = '/storage/v1/object/public/products/';
+
+function setupVisitTracker() {
+  if (typeof DEMO_MODE === 'undefined' || DEMO_MODE || typeof SUPABASE_URL === 'undefined') return;
+  if (!window.performance || !performance.getEntriesByType || !window.fetch) return;
+  try { performance.setResourceTimingBufferSize(1500); } catch (e) {}
+
+  const page = ((location.pathname.split('/').pop() || 'index').replace(/\.html$/, '') || 'index').slice(0, 30);
+  let seen;
+  try { seen = new Set(JSON.parse(localStorage.getItem(VISIT_SEEN_KEY)) || []); } catch (e) { seen = new Set(); }
+  const reported = new Set();
+  let apiReported = 0;
+  let sends = 0;
+
+  const loadedPaths = () => performance.getEntriesByType('resource')
+    .map((entry) => entry.name)
+    .filter((name) => name.indexOf(VISIT_STORAGE_MARKER) !== -1)
+    .map((name) => {
+      try {
+        return decodeURIComponent(name.slice(name.indexOf(VISIT_STORAGE_MARKER) + VISIT_STORAGE_MARKER.length).split('?')[0]);
+      } catch (e) {
+        return null;
+      }
+    })
+    .filter(Boolean);
+
+  const send = () => {
+    const fresh = [...new Set(loadedPaths())].filter((p) => !seen.has(p) && !reported.has(p)).slice(0, 300);
+    const totalApi = typeof capsApiBytes === 'number' ? capsApiBytes : 0;
+    const apiBytes = Math.max(0, Math.min(20000000, Math.round(totalApi - apiReported)));
+    if (sends > 0 && fresh.length === 0 && apiBytes < 1024) return;
+
+    fresh.forEach((p) => {
+      reported.add(p);
+      seen.add(p);
+    });
+    apiReported += apiBytes;
+    try { localStorage.setItem(VISIT_SEEN_KEY, JSON.stringify([...seen].slice(-600))); } catch (e) {}
+
+    const body = JSON.stringify({ page: sends === 0 ? page : `${page}+`, images: fresh, api_bytes: apiBytes });
+    sends += 1;
+    try {
+      fetch(`${SUPABASE_URL}/rest/v1/site_visits`, {
+        method: 'POST',
+        keepalive: true,
+        headers: { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body,
+      }).catch(() => {});
+    } catch (e) {}
+  };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') send();
+  });
+  window.addEventListener('pagehide', send);
+}
+
+setupVisitTracker();

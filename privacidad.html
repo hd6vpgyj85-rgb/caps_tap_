@@ -515,7 +515,7 @@
       <p>Para funcionar, el sitio se apoya en proveedores que pueden procesar datos técnicos de tu visita, como tu dirección IP o el tipo de navegador:</p>
       <ul>
         <li><strong>Cloudflare:</strong> aloja la página y la protege contra ataques.</li>
-        <li><strong>Supabase:</strong> guarda el catálogo y las imágenes de los productos. No guarda datos de clientes.</li>
+        <li><strong>Supabase:</strong> guarda el catálogo y las imágenes de los productos. También guarda un conteo anónimo de visitas (qué página se abrió y qué fotos se cargaron) para vigilar el límite del servicio; no incluye tu nombre, tu IP ni nada que te identifique. No guarda datos de clientes y estos registros se borran solos a los 120 días.</li>
         <li><strong>Google Fonts y jsDelivr:</strong> entregan las tipografías y una librería del sitio.</li>
         <li><strong>WhatsApp e Instagram (Meta):</strong> al tocar un botón para escribirnos o ver nuestro perfil sales de esta página, y la conversación también se rige por las políticas de privacidad de esas plataformas.</li>
       </ul>
@@ -561,7 +561,7 @@
 
     <div class="block">
       <h3><span class="num">02</span>Qué usamos nosotros</h3>
-      <p>Caps Tap <strong>no usa cookies de publicidad, de análisis ni de rastreo</strong>. Solo guardamos en tu navegador lo necesario para que la tienda funcione. Esta información se queda en tu dispositivo: no la recibimos ni la vemos.</p>
+      <p>Caps Tap <strong>no usa cookies de publicidad ni de rastreo</strong>. Solo guardamos en tu navegador lo necesario para que la tienda funcione. Esta información se queda en tu dispositivo: no la recibimos ni la vemos.</p>
       <div class="storage-list">
         <div class="storage-item">
           <div class="storage-head"><code>caps_tap_cart</code><span class="tag">Necesaria</span></div>
@@ -576,6 +576,11 @@
         <div class="storage-item">
           <div class="storage-head"><code>caps_tap_aviso_cookies</code><span class="tag">Necesaria</span></div>
           <p>Recuerda que ya viste el aviso de cookies para no mostrártelo otra vez.</p>
+          <small>Dura hasta que borres los datos del navegador.</small>
+        </div>
+        <div class="storage-item">
+          <div class="storage-head"><code>caps_tap_fotos_vistas</code><span class="tag">Necesaria</span></div>
+          <p>Recuerda qué fotos ya se descargaron en tu navegador, para no contarlas dos veces en el conteo anónimo de uso de la tienda.</p>
           <small>Dura hasta que borres los datos del navegador.</small>
         </div>
         <div class="storage-item">

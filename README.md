@@ -21,6 +21,7 @@ Sitio en HTML/CSS/JS puro, sin frameworks. Catálogo público + panel admin cone
 - `js/detalles.js` — detalles y animaciones de la tienda (inicio, tienda y categorías): título de la portada letra por letra, polvo dorado, barra de progreso al hacer scroll, botón para volver arriba, brillo y onda en botones, tarjetas que se inclinan con el mouse, líneas doradas que se dibujan en los títulos, transición suave entre páginas, burbuja "¿Te ayudamos a elegir?" junto a WhatsApp (una vez por visita), corazón animado en el pie de página y doble toque con corazón en las referencias. Todo se desactiva solo si el visitante tiene activado "reducir movimiento" en su dispositivo.
 - `js/admin-detalles.js` — animaciones del panel admin: polvo dorado y sacudida de la tarjeta si la contraseña es incorrecta, entrada escalonada de cada pestaña, contadores que suben solos, onda en botones, confeti dorado al guardar y aviso con barra de tiempo. También respeta "reducir movimiento".
 - Fotos ligeras: las fotos de productos se reducen al subirlas (máx. 1400 px) y se guardan con caché de un año. Al entrar al panel admin, las fotos pesadas que ya estaban subidas (productos y portada) se reducen solas en segundo plano; el botón "Revisar ahora" del Panel lo hace a mano. Las fotos de la tienda se cargan solo cuando están por verse.
+- Uso del plan (`js/admin-uso.js`): en Admin → Panel se ve cuánto se ha usado de cada límite del plan gratis de Supabase (salida en caché, salida, almacenamiento, base de datos y usuarios activos), el ritmo por día, con cuánto cerrará el ciclo y la fecha aproximada en que llegaría al límite. Se basa en un conteo anónimo de visitas; se puede ajustar con los números reales de Supabase para que el cálculo se corrija solo. Necesita correr una vez `supabase/add_usage_stats.sql`.
 - `js/categoria.js` — lógica de la página de categoría
 - `js/filters.js` — filtros y orden de productos (tienda y categorías)
 - `js/tienda.js` — lógica propia de la tienda (cargar todos los productos, filtrar por nombre)
@@ -65,6 +66,8 @@ Corre también `supabase/add_category_images.sql` (se puede correr de nuevo sin 
 Corre también `supabase/add_site_settings.sql` (una sola vez) para poder cambiar la foto de portada desde el admin.
 
 Corre también `supabase/add_references.sql` (una sola vez) para poder subir referencias desde el admin.
+
+Corre también `supabase/add_usage_stats.sql` (una sola vez) para activar la sección "Uso del plan" del panel.
 
 ## 2. Crear tu usuario admin
 

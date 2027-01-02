@@ -85,6 +85,7 @@ async function showDashboard(email) {
   loadReferencesAdmin();
   await loadProducts();
   autoOptimizeImages();
+  if (typeof loadUsagePanel === 'function') loadUsagePanel();
 }
 
 function setGreeting() {
